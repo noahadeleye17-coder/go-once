@@ -1,5 +1,5 @@
 // Starts the browser agents in the chat window, and tells the page what they are doing.
-const GREETING = "Hello. Where are you going? Tell me the office and what you want done, and I'll open the list and say what people forget.";
+const GREETING = "Hello. Where are you going? Tell me the office and what you want done, and I'll open the list and say what to sort out first.";
 
 // What each step means to a visitor. The runtime's own words name its tools.
 const STEPS = {
@@ -44,6 +44,18 @@ function followSteps(trace, root, onWork) {
   plain();
 }
 
+/** A long answer starts at its first line, under the question. The runtime scrolls to its end. */
+function showAnswerFromTop(trace, root) {
+  const messages = root.querySelector("#ns-msgs");
+  trace.addEventListener("event", ({ detail }) => {
+    if (detail.kind !== "run" || detail.phase !== "end") return;
+    setTimeout(() => {
+      const question = [...messages.querySelectorAll(".ns-msg.user")].at(-1);
+      if (question) messages.scrollTop += question.getBoundingClientRect().top - messages.getBoundingClientRect().top - 36;
+    }, 150);
+  });
+}
+
 export async function start({ work }) {
   const root = document.querySelector("#agent-app");
   const base = new URL("./", import.meta.url).href;
@@ -59,6 +71,7 @@ export async function start({ work }) {
   const actions = root.querySelector(".ns-action-status");
   if (actions) root.querySelector("[data-ns-slot=agents]").before(actions);
   followSteps(trace, root, work);
+  showAnswerFromTop(trace, root);
 }
 
 export function ask(question) {

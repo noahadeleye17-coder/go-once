@@ -197,7 +197,7 @@ await check("the page for a wrong address", async (on) => {
   await on.shot("404");
 }, { width: 1280 });
 
-const CHAT = [CALL("website_open_visit", { visitId: "schengen" }), CALL("website_set_ready", { itemId: "photo", ready: true }), SSE({ content: "I opened your **Schengen visa** list and ticked your photo. People most often forget:\n\n- travel insurance\n- proof of money" })];
+const CHAT = [CALL("website_open_visit", { visitId: "schengen" }), CALL("website_set_ready", { itemId: "photo", ready: true }), SSE({ content: "I opened your **Schengen visa** list and ticked your photo. Sort these out first:\n\n- travel insurance\n- proof of money" + "\n- one more line".repeat(40) + "" })];
 for (const width of [390, 1366]) {
   await check(`the chat answers without a key, and works the page (${width}px)`, async (on) => {
     await on.go();
@@ -210,10 +210,12 @@ for (const width of [390, 1366]) {
     await wait(600);
     await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-busy-${width}.png` } : {});
     await wait(2500);
-    assert.match(await on.text(), /People most often forget/);
+    assert.match(await on.text(), /Sort these out first/);
     assert.equal(await on.page.$eval("#item-photo", (box) => box.dataset.state), "checked");
     const box = await on.page.$eval("#ns-input", (input) => input.getBoundingClientRect().top);
     assert.ok(box > 0 && box < 850, `the chat moved away, to ${box}px`);
+    const gap = await on.page.$eval("#ns-msgs", (list) => [...list.querySelectorAll(".user")].at(-1).getBoundingClientRect().top - list.getBoundingClientRect().top);
+    assert.ok(gap >= 0 && gap < 80, `the question is ${gap}px from the top, so the answer's start is out of sight`);
     await on.page.screenshot(SHOTS ? { path: `${SHOTS}/after-answer-${width}.png` } : {});
     await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-answer-${width}.png` } : {});
     await on.page.evaluate(() => document.querySelectorAll(".desk-small > details").forEach((entry) => { entry.open = true; }));
