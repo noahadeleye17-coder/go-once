@@ -7,14 +7,32 @@
     <meta name="description" content="See what a clinic, office or embassy will ask for before you leave the house: what to bring, what it costs, and where public pages disagree." />
     <meta name="theme-color" content="#ffcf3a" />
     <link rel="icon" href="./img/icon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Go Once: don't get sent back home" />
+    <meta property="og:description" content="See what the clinic, office or embassy will ask for before you leave the house." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://go-once-flame.vercel.app/" />
+    <meta property="og:image" content="https://go-once-flame.vercel.app/img/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="modulepreload" href="./core/trip.js" />
+    <link rel="modulepreload" href="./core/visits.js" />
+    <link rel="modulepreload" href="./core/reader.js" />
+    <script>
+      // A link to one list shows a short loading screen, not the home page first.
+      if (location.hash.startsWith("#visit=")) document.documentElement.dataset.state = "opening";
+      // If the page's own code never arrives, say so.
+      addEventListener("error", (event) => { if (event.target.tagName === "SCRIPT") document.documentElement.dataset.state = "failed"; }, true);
+    </script>
   </head>
   <body>
+    <div id="opening" role="status"><img src="./img/icon.svg" alt="" width="72" height="72" /><p>Opening your list</p></div>
+    <div id="failed" role="alert"><p><strong>The buttons didn't load.</strong> Your connection may have dropped.</p><button type="button" onclick="location.reload()">Try again</button></div>
+    <noscript><p class="noscript">Go Once needs JavaScript to open the lists. Turn it on in your browser settings, then reload.</p></noscript>
     <div id="root"></div>
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <section id="assistant" class="assistant" data-state="loading" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask about your visit</h2>
       <p>Say where you're going and what you already have. It opens the list, ticks things off and tells you what's left.</p>
       <p class="assistant-note">What you type here and the list above go to the AI provider you choose in the settings.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. The lists above work without it.</p>
+      <p id="assistant-status" role="status">Getting the assistant ready. The lists above already work.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">

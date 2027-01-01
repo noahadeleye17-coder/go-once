@@ -45,6 +45,38 @@ test("ticking counts down, and switching the choice starts again", () => {
   assert.ok(trip.read().items.every((item) => !item.ready));
 });
 
+test("each list keeps its own ticks, and comes back after a reload", () => {
+  const data = new Map();
+  const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  const trip = new Trip({ storage });
+  trip.open("ng-nin", "adult"); trip.tick("id-doc", true);
+  trip.open("schengen"); trip.tick("photo", true);
+  trip.open("ng-nin", "adult");
+  assert.equal(trip.read().items.find((item) => item.id === "id-doc").ready, true);
+  const later = new Trip({ storage });
+  assert.equal(later.read().open, false);
+  assert.deepEqual(later.unfinished().map((entry) => entry.visitId), ["schengen", "ng-nin"]);
+  trip.reset();
+  assert.ok(trip.read().items.every((item) => !item.ready));
+});
+
+test("a broken store never breaks the page", () => {
+  for (const value of ["not json", "[]", "7", '{"schengen|":{"ticked":5,"findings":[null,{}]}}', '{"gone|":{"ticked":["x"]},"schengen|":null}']) {
+    const trip = new Trip({ storage: { getItem: () => value, setItem: () => { throw new Error("full"); } } });
+    trip.open("schengen");
+    assert.equal(trip.tick("photo", true).ok, true, value);
+    assert.ok(Array.isArray(trip.unfinished()));
+  }
+});
+
+test("a missing page is reported, not read as if it were fine", async () => {
+  const trip = new Trip({ fetcher: ok("Title: Oops\n\nURL Source: https://example.org/x\n\nWarning: Target URL returned error 404: Not Found\n\nMarkdown Content:\nYou must bring the original receipt.") });
+  trip.allowLookups(true);
+  const page = await trip.readPage("https://example.org/x");
+  assert.equal(page.ok, false);
+  assert.match(page.reason, /no page at that address/);
+});
+
 test("only public web addresses are read", () => {
   for (const bad of ["http://localhost/x", "https://10.0.0.1", "file:///etc/passwd", "javascript:alert(1)", "https://a:b@x.com", "https://[::1]/"]) assert.equal(checkUrl(bad).ok, false, bad);
   assert.equal(checkUrl("nimc.gov.ng/nin").url, "https://nimc.gov.ng/nin");

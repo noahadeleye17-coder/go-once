@@ -18,7 +18,7 @@ function Sign({ x, y, width, text }: { x: number; y: number; width: number; text
 
 export function Street({ onPick }: { onPick: (group: Group) => void }) {
   const building = (group: Group, label: string, delay: number, children: React.ReactNode) => (
-    <g role="button" tabIndex={0} aria-label={`Show ${label} visits`} className="building" style={{ animationDelay: `${delay}ms` }}
+    <g role="button" tabIndex={0} aria-label={label} className="building" style={{ animationDelay: `${delay}ms` }}
       onClick={() => onPick(group)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(group); } }}>
       {children}
     </g>
@@ -26,7 +26,7 @@ export function Street({ onPick }: { onPick: (group: Group) => void }) {
   return (
     <svg viewBox="0 0 1200 330" className="street" role="group" aria-label="A street of offices. Pick one.">
       <path d="M0 250 Q160 190 330 236 T700 220 T1200 232 V330 H0z" fill="#f2b61f" />
-      {building("health", "health", 80, <>
+      {building("health", "Clinic: health visits", 80, <>
         <rect x="70" y="112" width="210" height="178" rx="10" fill="#fff" />
         <rect x="70" y="112" width="210" height="16" rx="8" fill="#ef4b3a" />
         <Windows x={96} y={186} cols={2} rows={2} fill="#bfe3dd" /><Windows x={208} y={186} cols={2} rows={2} fill="#bfe3dd" />
@@ -34,7 +34,7 @@ export function Street({ onPick }: { onPick: (group: Group) => void }) {
         <Sign x={118} y={138} width={114} text="Clinic" />
         <path d="M175 62c-9-14-30-7-27 9 2 11 16 19 27 28 11-9 25-17 27-28 3-16-18-23-27-9z" fill="#ef4b3a" />
       </>)}
-      {building("id", "ID and papers", 160, <>
+      {building("id", "Town hall: ID and papers", 160, <>
         <path d="M345 128 480 66l135 62z" fill="#0b6b62" />
         <rect x="360" y="128" width="240" height="162" fill="#13877b" />
         {[378, 422, 522, 566].map((x) => <rect key={x} x={x} y="176" width="18" height="102" rx="4" fill="#fff" />)}
@@ -42,7 +42,7 @@ export function Street({ onPick }: { onPick: (group: Group) => void }) {
         <rect x="350" y="276" width="260" height="14" rx="4" fill="#0b6b62" />
         <Sign x={412} y={134} width={136} text="Town hall" />
       </>)}
-      {building("driving", "driving", 240, <>
+      {building("driving", "Licences: driving visits", 240, <>
         <rect x="660" y="148" width="200" height="142" rx="10" fill={INK} />
         <rect x="680" y="196" width="110" height="94" rx="6" fill="#4a5b82" />
         {[210, 228, 246].map((y) => <rect key={y} x="680" y={y} width="110" height="4" fill={INK} />)}
@@ -50,7 +50,7 @@ export function Street({ onPick }: { onPick: (group: Group) => void }) {
         <g><rect x="682" y="156" width="156" height="34" rx="8" fill="#fff" /><text x="760" y="179" textAnchor="middle" fill={INK} fontSize="18" fontWeight="700">Licences</text></g>
         <g><path d="M690 282c0-16 8-20 22-22l12-16h42l14 16c16 1 20 6 20 22z" fill="#ef4b3a" /><path d="M728 250h16v11h-24zM750 250h13l9 11h-22z" fill="#fff" /><circle cx="715" cy="283" r="10" fill="#0c1426" /><circle cx="776" cy="283" r="10" fill="#0c1426" /></g>
       </>)}
-      {building("travel", "passport and visa", 320, <>
+      {building("travel", "Passports: passport and visa visits", 320, <>
         <rect x="910" y="84" width="200" height="206" rx="10" fill="#ff8a70" />
         <Windows x={932} y={148} cols={6} rows={2} gap={28} />
         <rect x="980" y="224" width="60" height="66" rx="6" fill="#fff" /><rect x="1008" y="224" width="4" height="66" fill="#ff8a70" />

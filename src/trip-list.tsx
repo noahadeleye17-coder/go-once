@@ -1,7 +1,8 @@
-import { ArrowLeft, Printer, Send, X } from "lucide-react";
+import { ArrowLeft, Printer, RotateCcw, Send, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { visitHash } from "./route";
 import { Walk } from "./street";
 import type { Item, Kind, OpenTrip, Source, TripApi } from "./types";
 
@@ -19,13 +20,16 @@ function SourceLink({ source }: { source: Source }) {
 
 export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
   const ready = view.left === 0;
+  const status = ready ? "You're ready to go." : `${view.left} of ${view.needed} still to get ready`;
+  const link = typeof location === "undefined" ? "" : location.origin + location.pathname + visitHash(view.id, view.variant?.id);
+  const checked = new Date(`${view.checked}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return (
     <article aria-labelledby="visit-title">
       <Button variant="ghost" className="no-print -ml-3 h-11 rounded-full text-base" onClick={() => trip.close()}><ArrowLeft /> All visits</Button>
       <div className="mt-2 grid gap-8 lg:grid-cols-[1fr_360px] lg:gap-12">
         <div>
-          <h1 id="visit-title" className="font-display text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">{view.title}</h1>
-          <p className="mt-3 text-lg">{view.office}, {view.country === "Anywhere" ? "any country" : view.country}</p>
+          <h1 id="visit-title" tabIndex={-1} className="outline-none font-display text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">{view.title}</h1>
+          <p className="mt-3 text-lg">{view.office}, {view.country === "Anywhere" ? "any country" : view.country}. Checked {checked}.</p>
           {view.variants.length > 0 && (
             <div role="group" aria-label="Who or what is it for?" className="no-print mt-5 flex flex-wrap gap-2">
               {view.variants.map((variant) => (
@@ -81,12 +85,13 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
         <aside className="lg:sticky lg:top-6 lg:self-start">
           <div className={`rounded-3xl p-6 ${ready ? "bg-[#c9ece5]" : "bg-sun"}`}>
             <p role="status" className="font-display text-3xl font-bold leading-tight">
-              {ready ? "You're ready to go." : `${view.left} of ${view.needed} still to get ready`}
+              {status}
             </p>
             <Walk done={(view.needed - view.left) / view.needed} office={view.office} />
             <div className="no-print mt-5 grid gap-2">
-              <Button asChild className="h-13 rounded-full text-base"><a href={`https://wa.me/?text=${encodeURIComponent(trip.asMessage())}`} target="_blank" rel="noreferrer"><Send /> Send on WhatsApp</a></Button>
+              <Button asChild className="h-13 rounded-full text-base"><a href={`https://wa.me/?text=${encodeURIComponent(trip.asMessage(link))}`} target="_blank" rel="noreferrer"><Send /> Send on WhatsApp</a></Button>
               <Button className="h-13 rounded-full border-2 border-ink bg-transparent text-base" variant="outline" onClick={() => window.print()}><Printer /> Print</Button>
+              {view.items.some((item) => item.ready) && <Button variant="ghost" className="h-11 rounded-full text-base hover:bg-white/50" onClick={() => trip.reset()}><RotateCcw /> Untick everything</Button>}
             </div>
           </div>
           {view.unknowns.length > 0 && (
@@ -97,6 +102,8 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
           )}
         </aside>
       </div>
+      {/* On a phone the summary is far down, so what is left stays in view. */}
+      <p aria-hidden className={`no-print sticky bottom-3 z-10 mt-6 rounded-full px-6 py-3.5 text-center font-display text-lg font-bold shadow-lg lg:hidden ${ready ? "bg-[#c9ece5]" : "bg-sun"}`}>{status}</p>
     </article>
   );
 }

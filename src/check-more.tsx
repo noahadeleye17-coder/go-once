@@ -20,7 +20,10 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
 
   const run = async (work: () => Promise<void> | void) => {
     setBusy(true); setError(""); setResult(null); setPlaces(null);
-    try { await work(); } finally { setBusy(false); }
+    try { await work(); } catch (problem) {
+      console.error("Checking failed", problem);
+      setError("Something went wrong while checking. Try again.");
+    } finally { setBusy(false); }
   };
   const readUrl = (address: string) => run(async () => {
     const page = await trip.readPage(address);
@@ -30,6 +33,7 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? "");
+    if (tab !== "post" && !allowed) return setError("Tick the box first, so it can look things up.");
     if (tab === "place") return run(async () => {
       const found = await trip.findPlaces(value("place"));
       found.ok ? setPlaces(found.places) : setError(found.reason);
@@ -40,8 +44,8 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
       post.ok ? setResult(post) : setError(post.reason);
     });
   };
-  const go = (children: ReactNode, needsNet = true) => (
-    <Button type="submit" className="mt-4 h-13 rounded-full px-7 text-base" disabled={busy || (needsNet && !allowed)}>
+  const go = (children: ReactNode) => (
+    <Button type="submit" className="mt-4 h-13 rounded-full px-7 text-base" disabled={busy}>
       {busy && <Loader2 className="animate-spin" />} {children}
     </Button>
   );
@@ -55,10 +59,10 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
       </div>
       <div className="rounded-3xl bg-white p-5 text-ink sm:p-6">
         <Tabs value={tab} onValueChange={(next) => { setTab(next); setError(""); setResult(null); setPlaces(null); }}>
-          <TabsList className="h-13 w-full rounded-full p-1">
-            <TabsTrigger className="rounded-full" value="place">Find the place</TabsTrigger>
-            <TabsTrigger className="rounded-full" value="page">Read a page</TabsTrigger>
-            <TabsTrigger className="rounded-full" value="post">Paste a post</TabsTrigger>
+          <TabsList className="grid h-13 w-full grid-cols-3 rounded-full p-1">
+            <TabsTrigger className="rounded-full text-base" value="place">Place</TabsTrigger>
+            <TabsTrigger className="rounded-full text-base" value="page">Web page</TabsTrigger>
+            <TabsTrigger className="rounded-full text-base" value="post">Post</TabsTrigger>
           </TabsList>
           <form onSubmit={submit}>
             {tab !== "post" && (
@@ -89,12 +93,13 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
               <Textarea id="post" name="post" rows={5} className="mt-1.5 rounded-2xl border-2 border-input px-4 text-base md:text-base" />
               <Label htmlFor="from" className="mt-3">Link to it (optional)</Label>
               <Input id="from" name="from" inputMode="url" className="mt-1.5 h-13 rounded-2xl border-2 border-input px-4 text-base md:text-base" />
-              {go("Pick out what matters", false)}
+              {go("Pick out what matters")}
             </TabsContent>
           </form>
         </Tabs>
 
         <div aria-live="polite">
+          {busy && <p className="mt-4">Looking. This can take up to 20 seconds.</p>}
           {error && <p className="mt-4 font-semibold text-destructive">{error}</p>}
           {places && (places.length ? (
             <ul className="mt-4 divide-y divide-border border-t border-border">
@@ -128,6 +133,7 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
                   </li>
                 ))}
               </ul>
+              {!view.open && result.findings.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Open one of the lists first if you want to keep a sentence on it.</p>}
             </div>
           )}
         </div>

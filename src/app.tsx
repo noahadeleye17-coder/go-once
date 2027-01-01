@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { CheckMore } from "./check-more";
+import { Message } from "./message";
+import { applyHash, writeHash } from "./route";
 import { Street } from "./street";
 import { TripList } from "./trip-list";
-import type { Group, TripApi, TripView, Visit } from "./types";
+import type { Group, TripApi, Unfinished, Visit } from "./types";
 
 const GROUPS: { id: Group; name: string; tone: string }[] = [
   { id: "health", name: "Health", tone: "bg-[#ffd9d2]" },
@@ -25,22 +27,56 @@ function useTrip(trip: TripApi) {
   return view;
 }
 
-export function App({ trip }: { trip: TripApi }) {
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const glideTo = (element: Element | null) => element?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
+
+export function App({ trip, unknownVisit }: { trip: TripApi; unknownVisit: boolean }) {
   const view = useTrip(trip);
+  const [lost, setLost] = useState(unknownVisit);
   const openId = view.open ? view.id : "";
-  useEffect(() => { if (openId) window.scrollTo(0, 0); }, [openId]);
+  const first = useRef(true);
+
+  useEffect(() => {
+    const write = () => writeHash(trip);
+    const follow = () => setLost(!applyHash(trip));
+    trip.addEventListener("change", write);
+    addEventListener("popstate", follow);
+    return () => { trip.removeEventListener("change", write); removeEventListener("popstate", follow); };
+  }, [trip]);
+
+  useEffect(() => {
+    document.title = view.open ? `${view.title} (${view.country}) | Go Once` : "Go Once: know what they'll ask for before you go";
+  }, [view]);
+
+  // A new screen starts at the top, and a screen reader hears its title.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (openId) setLost(false);
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+  }, [openId]);
+
   return (
     <>
-      <nav className={`no-print ${view.open ? "bg-paper" : "bg-sun"}`}>
+      <nav className={`no-print ${view.open || lost ? "bg-paper" : "bg-sun"}`} aria-label="Main">
         <div className="wrap flex h-18 items-center justify-between">
-          <button type="button" onClick={() => trip.close()} className="flex min-h-11 cursor-pointer items-center gap-2.5 font-display text-2xl font-bold">
+          <button type="button" onClick={() => { setLost(false); trip.close(); }} className="flex min-h-11 cursor-pointer items-center gap-2.5 font-display text-2xl font-bold">
             <img src="./img/icon.svg" alt="" className="size-9" /> Go Once
           </button>
-          <Button asChild className="h-11 rounded-full px-5 text-base"><a href="#assistant">Ask a question</a></Button>
+          <Button className="h-11 rounded-full px-5 text-base" onClick={() => glideTo(document.querySelector("#assistant"))}>Ask a question</Button>
         </div>
       </nav>
-      {view.open ? <main className="wrap pt-4"><TripList trip={trip} view={view} /></main> : <Home trip={trip} />}
-      <CheckMore trip={trip} view={view} />
+      <main>
+        {view.open ? <div className="wrap pt-4"><TripList trip={trip} view={view} /></div>
+          : lost ? (
+            <div className="wrap">
+              <Message title="We don't have that list." actions={<Button className="h-13 rounded-full px-7 text-base" onClick={() => { history.replaceState(null, "", location.pathname); setLost(false); }}>See all visits</Button>}>
+                <p>The link may be old or cut short. Pick your visit from the full list, or check the place yourself below.</p>
+              </Message>
+            </div>
+          ) : <Home trip={trip} />}
+        <CheckMore trip={trip} view={view} />
+      </main>
     </>
   );
 }
@@ -50,21 +86,24 @@ function Home({ trip }: { trip: TripApi }) {
   const [country, setCountry] = useState("all");
   const [query, setQuery] = useState("");
   const list = useRef<HTMLElement>(null);
+  // Read after the first paint: what was saved on this device is not in the ready-made HTML.
+  const [started, setStarted] = useState<Unfinished[]>([]);
+  useEffect(() => setStarted(trip.unfinished().slice(0, 3)), [trip]);
   const every = trip.search("");
   const countries = [...new Set(every.map((visit) => visit.country))].sort((a, b) => Number(b === "Anywhere") - Number(a === "Anywhere") || a.localeCompare(b));
   const visits = trip.search(query).filter((visit) => (group === "all" || visit.group === group) && (country === "all" || visit.country === country || visit.country === "Anywhere"));
   const pick = (next: Group) => {
     setGroup(next);
-    list.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    glideTo(list.current);
   };
   return (
-    <main>
+    <>
       <header className="overflow-hidden bg-sun">
         <div className="wrap grid items-end gap-8 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-12">
           <div className="pb-4 md:pb-16">
-            <h1 className="font-display text-[clamp(2.9rem,7.5vw,5.6rem)] font-extrabold leading-[0.95] tracking-tight">Don't get sent back home.</h1>
+            <h1 tabIndex={-1} className="font-display outline-none text-[clamp(2.9rem,7.5vw,5.6rem)] font-extrabold leading-[0.95] tracking-tight">Don't get sent back home.</h1>
             <p className="mt-5 max-w-[38ch] text-xl">See what the clinic, office or embassy will ask for before you leave the house.</p>
-            <Button className="mt-7 h-14 rounded-full px-8 text-lg" onClick={() => list.current?.scrollIntoView({ behavior: "smooth" })}>Where are you going?</Button>
+            <Button className="mt-7 h-14 rounded-full px-8 text-lg" onClick={() => glideTo(list.current)}>Where are you going?</Button>
           </div>
           <Sample trip={trip} />
         </div>
@@ -72,13 +111,27 @@ function Home({ trip }: { trip: TripApi }) {
       </header>
 
       <section ref={list} className="wrap scroll-mt-4 pt-14" aria-labelledby="where">
+        {started.length > 0 && (
+          <div className="mb-10">
+            <h2 className="font-display text-2xl font-bold">Carry on</h2>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {started.map((entry) => (
+                <li key={entry.visitId + entry.variantId}>
+                  <Button variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full border-2 border-ink px-5 py-2 text-left text-base" onClick={() => trip.open(entry.visitId, entry.variantId ?? undefined)}>
+                    {entry.title}, {entry.country}: {entry.left} left
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <h2 id="where" className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Where are you going?</h2>
         <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2" aria-hidden />
             <Input aria-label="Search visits" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Doctor, visa, passport" className="h-14 rounded-full border-2 border-ink bg-white pl-13 text-lg md:text-lg" />
           </div>
-          <select aria-label="Country" value={country} onChange={(event) => setCountry(event.target.value)} className="h-14 cursor-pointer rounded-full border-2 border-ink bg-white px-5 text-lg">
+          <select aria-label="Country" value={country} onChange={(event) => setCountry(event.target.value)} className="select h-14 cursor-pointer rounded-full border-2 border-ink bg-white pl-5 pr-11 text-lg">
             <option value="all">Every country</option>
             {countries.filter((name) => name !== "Anywhere").map((name) => <option key={name}>{name}</option>)}
           </select>
@@ -95,10 +148,14 @@ function Home({ trip }: { trip: TripApi }) {
           <div className="rounded-3xl bg-white p-8">
             <p className="font-display text-2xl font-bold">We haven't checked that one yet.</p>
             <p className="mt-1">Find the place below, or give us its web page and we'll pick out what matters.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button className="h-12 rounded-full px-6 text-base" onClick={() => glideTo(document.querySelector("#more"))}>Check it yourself</Button>
+              <Button variant="secondary" className="h-12 rounded-full px-6 text-base" onClick={() => { setQuery(""); setGroup("all"); setCountry("all"); }}>Show every visit</Button>
+            </div>
           </div>
         )}
       </section>
-    </main>
+    </>
   );
 }
 
@@ -139,5 +196,3 @@ function Sample({ trip }: { trip: TripApi }) {
     </div>
   );
 }
-
-export type { TripView };

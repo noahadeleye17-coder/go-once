@@ -39,10 +39,24 @@
 }
 @layer base {
   body { background: var(--paper); color: var(--foreground); font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
   a { text-underline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
 .wrap, .assistant, .site-footer { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
+
+/* What the first seconds look like. <html data-state> is set in index.html and main.tsx. */
+#opening, #failed { display: none; }
+[data-state="opening"] #opening { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--sun); font: 700 1.5rem var(--font-display); }
+[data-state="opening"] #opening img { animation: knock 1s ease-in-out infinite; }
+@keyframes knock { 50% { transform: translateY(-8px); } }
+[data-state="failed"] #failed, .noscript { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 12px 20px; background: var(--ink); color: #fff; }
+#failed button { min-height: 44px; padding-inline: 20px; border-radius: 99px; background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
+.assistant[data-state="loading"] #agent-app { min-height: 560px; border-radius: 28px; background: #e9ecf1; margin-top: 16px; }
+html[data-state="failed"] .assistant { display: none; }
+.assistant[data-state="failed"] #agent-app { display: none; }
+.assistant .retry { margin-top: 12px; min-height: 44px; padding-inline: 20px; border-radius: 99px; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2314203a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 18px center; }
 
 .street { display: block; width: 100%; min-width: 900px; margin-inline: auto; font-family: var(--font-display); }
 .building { cursor: pointer; transform-box: fill-box; transform-origin: bottom; animation: rise 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; transition: transform 0.2s; }

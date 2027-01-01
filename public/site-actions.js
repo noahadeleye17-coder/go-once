@@ -23,7 +23,7 @@ const ACTIONS = [
   },
   {
     name: "open_visit",
-    description: "Open a visit's list on the page, or switch its choice, such as adult or child. Returns the whole list. Opening a different visit clears the ticks.",
+    description: "Open a visit's list on the page, or switch its choice, such as adult or child. Returns the whole list. Each list keeps its own ticks.",
     effect: "write",
     inputSchema: object({
       visitId: { type: "string", enum: VISITS.map((visit) => visit.id), description: "An id from website_find_visit." },

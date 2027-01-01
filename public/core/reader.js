@@ -85,8 +85,12 @@ export async function readPage(input, { fetcher = globalThis.fetch } = {}) {
   } catch {
     return { ok: false, reason: `${checked.host} could not be reached just now. Open the page yourself and paste what it says.` };
   }
+  if (response.status === 429) return { ok: false, reason: "Too many pages were read just now. Wait a minute and try again." };
   if (!response.ok) return { ok: false, reason: `${checked.host} could not be read (error ${response.status}). Open the page yourself and paste what it says.` };
   const text = (await response.text()).slice(0, 200000);
+  // The reader answers 200 even when the page itself failed, and says so in its first lines.
+  const failed = text.slice(0, 1500).match(/^Warning: Target URL returned error (\d{3})/m);
+  if (failed) return { ok: false, reason: failed[1] === "404" ? `${checked.host} has no page at that address. Check the link.` : `${checked.host} refused to show that page (error ${failed[1]}). Open it yourself and paste what it says.` };
   const findings = pickFindings(text);
   return { ok: true, url: checked.url, host: checked.host, readAt: new Date().toISOString(), text, findings };
 }

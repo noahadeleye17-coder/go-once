@@ -3,7 +3,23 @@
 import { VISITS, findVisits, requirements } from "./visits.js";
 import { checkUrl, findPlaces, pickFindings, quoteIsIn, readPage } from "./reader.js";
 
-const KEY = "go-once-trip";
+const KEY = "go-once-trips";
+const slot = (visitId, variantId) => `${visitId}|${variantId ?? ""}`;
+const EMPTY = { ticked: [], findings: [] };
+
+/** Keep only what has the right shape. A half-written or old store must never break the page. */
+function cleanSaved(value) {
+  const saved = {};
+  for (const [key, entry] of Object.entries(value && typeof value === "object" ? value : {})) {
+    const [visitId, variantId] = key.split("|");
+    if (!requirements(visitId, variantId) || !entry || typeof entry !== "object") continue;
+    saved[key] = {
+      ticked: Array.isArray(entry.ticked) ? entry.ticked.filter((id) => typeof id === "string") : [],
+      findings: Array.isArray(entry.findings) ? entry.findings.filter((found) => typeof found?.quote === "string" && typeof found?.url === "string") : [],
+    };
+  }
+  return saved;
+}
 
 export class Trip extends EventTarget {
   constructor({ storage = null, fetcher } = {}) {
@@ -11,17 +27,23 @@ export class Trip extends EventTarget {
     this.storage = storage;
     this.fetcher = fetcher;
     this.texts = new Map();
-    this.state = { visitId: null, variantId: null, ticked: [], findings: [], lookups: false };
-    try {
-      const saved = JSON.parse(storage?.getItem(KEY) ?? "null");
-      if (saved && VISITS.some((visit) => visit.id === saved.visitId)) this.state = { ...this.state, ...saved, lookups: false };
-    } catch { /* A blocked or broken store just means a fresh start. */ }
+    this.state = { visitId: null, variantId: null, saved: {}, lookups: false };
+    try { this.state.saved = cleanSaved(JSON.parse(storage?.getItem(KEY) ?? "null")); } catch { /* A blocked or broken store just means a fresh start. */ }
   }
 
   change(part) {
     this.state = { ...this.state, ...part };
-    try { this.storage?.setItem(KEY, JSON.stringify(this.state)); } catch { /* Keep going without saving. */ }
+    try { this.storage?.setItem(KEY, JSON.stringify(this.state.saved)); } catch { /* Keep going without saving. */ }
     this.dispatchEvent(new Event("change"));
+  }
+
+  /** Ticks and findings of the open list. Every list keeps its own. */
+  get progress() { return this.state.saved[slot(this.state.visitId, this.state.variantId)] ?? EMPTY; }
+
+  save(part) {
+    const key = slot(this.state.visitId, this.state.variantId);
+    const { [key]: _, ...others } = this.state.saved;
+    this.change({ saved: { ...others, [key]: { ...this.progress, ...part } } });
   }
 
   search(query) { return findVisits(query); }
@@ -31,35 +53,47 @@ export class Trip extends EventTarget {
     if (!visit) return { ok: false, reason: "We don't have a list for that visit yet." };
     if (variantId && !visit.variants.some((entry) => entry.id === variantId)) return { ok: false, reason: "That choice doesn't belong to this visit." };
     const same = this.state.visitId === visitId;
-    const next = variantId ?? (same ? this.state.variantId : null) ?? visit.variants[0]?.id ?? null;
-    const keep = same && next === this.state.variantId;
-    this.change({ visitId, variantId: next, ticked: keep ? this.state.ticked : [], findings: same ? this.state.findings : [] });
+    this.change({ visitId, variantId: variantId ?? (same ? this.state.variantId : null) ?? visit.variants[0]?.id ?? null });
     return { ok: true, trip: this.read() };
   }
 
-  close() { this.change({ visitId: null, variantId: null, ticked: [], findings: [] }); }
+  close() { this.change({ visitId: null, variantId: null }); }
+
+  /** Lists with something ticked and something left, latest first. */
+  unfinished() {
+    return Object.entries(this.state.saved).reverse().flatMap(([key, { ticked }]) => {
+      const [visitId, variantId] = key.split("|");
+      const list = requirements(visitId, variantId);
+      const needed = list.items.filter(isNeeded);
+      const left = needed.filter((item) => !ticked.includes(item.id)).length;
+      return ticked.length && left ? [{ visitId, variantId: list.variant?.id ?? null, title: list.title, country: list.country, left }] : [];
+    });
+  }
 
   tick(itemId, ready) {
     const trip = this.read();
-    const item = trip.items?.find((entry) => entry.id === itemId);
-    if (!item) return { ok: false, reason: "That item isn't on this list." };
-    const ticked = this.state.ticked.filter((id) => id !== itemId);
+    if (!trip.items?.some((entry) => entry.id === itemId)) return { ok: false, reason: "That item isn't on this list." };
+    const ticked = this.progress.ticked.filter((id) => id !== itemId);
     if (ready) ticked.push(itemId);
-    this.change({ ticked });
+    this.save({ ticked });
     return { ok: true, trip: this.read() };
   }
+
+  /** Untick everything on the open list. */
+  reset() { this.save({ ticked: [] }); }
 
   /** What is on the page now. "left" counts only things you must do, bring or pay. */
   read() {
     const list = requirements(this.state.visitId, this.state.variantId);
     if (!list) return { open: false, visits: findVisits(), lookupsAllowed: this.state.lookups };
-    const items = list.items.map((item) => ({ ...item, ready: this.state.ticked.includes(item.id) }));
-    const needed = items.filter((item) => !item.optional && item.kind !== "know");
+    const { ticked, findings } = this.progress;
+    const items = list.items.map((item) => ({ ...item, ready: ticked.includes(item.id) }));
+    const needed = items.filter(isNeeded);
     const left = needed.filter((item) => !item.ready);
     return {
       open: true, ...list, items,
       needed: needed.length, left: left.length, leftLabels: left.map((item) => item.label),
-      findings: this.state.findings.map((entry) => ({ ...entry })),
+      findings: findings.map((entry) => ({ ...entry })),
       lookupsAllowed: this.state.lookups,
     };
   }
@@ -97,16 +131,16 @@ export class Trip extends EventTarget {
     const source = this.texts.get(url);
     if (!source) return { ok: false, reason: "Read that page first." };
     if (!quoteIsIn(quote, source.text)) return { ok: false, reason: "Those words are not on that page, so they were not added." };
-    if (this.state.findings.some((entry) => entry.quote === quote && entry.url === url)) return { ok: true, trip: this.read() };
+    if (this.progress.findings.some((entry) => entry.quote === quote && entry.url === url)) return { ok: true, trip: this.read() };
     const entry = { quote, url, from: source.from, type: source.type, readAt: source.readAt };
-    this.change({ findings: [...this.state.findings, entry].slice(-20) });
+    this.save({ findings: [...this.progress.findings, entry].slice(-20) });
     return { ok: true, trip: this.read() };
   }
 
-  drop(index) { this.change({ findings: this.state.findings.filter((_, at) => at !== index) }); }
+  drop(index) { this.save({ findings: this.progress.findings.filter((_, at) => at !== index) }); }
 
   /** The list as a plain message to send on WhatsApp or print. */
-  asMessage() {
+  asMessage(link = "") {
     const trip = this.read();
     if (!trip.open) return "";
     const block = (title, kind) => {
@@ -118,9 +152,12 @@ export class Trip extends EventTarget {
       ...block("Before you leave", "before"), ...block("Bring", "bring"), ...block("Money", "pay"), ...block("Good to know", "know"),
       ...trip.disagreements.map((entry) => `⚠️ Pages disagree on: ${entry.topic}. ${entry.advice}`),
       ...trip.unknowns.map((entry) => `❓ ${entry}`),
+      ...(link ? ["", link] : []),
     ].join("\n").trim();
   }
 }
+
+const isNeeded = (item) => !item.optional && item.kind !== "know";
 
 const NEEDS_OK = "The visitor has not allowed page checks yet. Ask them to turn on \"Let it check public pages\" on this page.";
 

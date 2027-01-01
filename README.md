@@ -15,7 +15,11 @@ npm test
 npm run build
 ```
 
-`npm run build` writes the whole site to `dist/`. Any static host can serve it. The host must send `Access-Control-Allow-Origin: *` on the public files, so other agentic sites can read them. `vercel.json` sets this up on Vercel.
+`npm run build` writes the whole site to `dist/`. It also writes the home page into the HTML, so people see it before any script loads, and makes `404.html`.
+
+To click through the built site in Chrome, serve `dist/` and run `node tests/browser.mjs <address>`.
+
+ Any static host can serve it. The host must send `Access-Control-Allow-Origin: *` on the public files, so other agentic sites can read them. `vercel.json` sets this up on Vercel.
 
 ## How it works
 
@@ -23,6 +27,7 @@ npm run build
 - `public/go_once.hocon` describes two agents. `trip_guide` talks to you. `page_checker` reads public pages and can't change your ticks or open another list.
 - A sentence from a page is only added if the code finds the same words on that page. The AI can't add a quote it made up.
 - Nothing is looked up until you allow it on the page.
+- Every list has its own link, such as `#visit=ng-nin&for=child`, so you can send one to someone. What you tick is saved on your device only.
 - Other agentic sites can call `go_once` and read the lists. They never see what you ticked.
 - The lists work without an AI key. Only the chat needs one.
 
@@ -36,7 +41,7 @@ npm run agents
 
 - It can't read pages that need a login, and it doesn't search social media by itself. You can paste a post instead.
 - It doesn't know if an office has network or staff today.
-- The passport list for Nigeria comes from a news report. It hasn't been checked on an official page.
+- Lists were checked on 1 January 2027. Each one shows its date, because offices change their rules.
 
 ## Credits
 

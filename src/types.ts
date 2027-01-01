@@ -6,6 +6,7 @@ export type Visit = { id: string; group: Group; title: string; office: string; c
 export type Kept = { quote: string; url: string; from: string; type: "page" | "post"; readAt: string };
 export type Finding = { kind: string; quote: string; under?: string };
 export type Place = { name: string; address: string; hours: string | null; phone: string | null; website: string | null; map: string };
+export type Unfinished = { visitId: string; variantId: string | null; title: string; country: string; left: number };
 export type Failed = { ok: false; reason: string };
 export type PageRead = { ok: true; url: string; host: string; findings: Finding[] };
 
@@ -16,6 +17,7 @@ export type OpenTrip = Visit & {
   items: Item[];
   disagreements: { topic: string; advice: string; claims: { value: string; source: Source }[] }[];
   unknowns: string[];
+  checked: string;
   needed: number;
   left: number;
   findings: Kept[];
@@ -26,7 +28,9 @@ export type TripView = OpenTrip | { open: false; visits: Visit[]; lookupsAllowed
 export interface TripApi extends EventTarget {
   read(): TripView;
   search(query: string): Visit[];
-  open(visitId: string, variantId?: string): unknown;
+  open(visitId: string, variantId?: string): { ok: boolean };
+  unfinished(): Unfinished[];
+  reset(): void;
   close(): void;
   tick(itemId: string, ready: boolean): unknown;
   allowLookups(allowed: boolean): void;
@@ -35,5 +39,5 @@ export interface TripApi extends EventTarget {
   findPlaces(query: string): Promise<{ ok: true; places: Place[] } | Failed>;
   keep(url: string, quote: string): { ok: boolean; reason?: string };
   drop(index: number): void;
-  asMessage(): string;
+  asMessage(link?: string): string;
 }

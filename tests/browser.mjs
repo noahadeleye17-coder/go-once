@@ -1,0 +1,197 @@
+// Clicks through the built site in Chrome. Serve dist/ first, then:
+//   node tests/browser.mjs http://127.0.0.1:8080/ [folder for screenshots]
+// Map and page lookups are answered here, so nothing leaves the computer.
+import assert from "node:assert/strict";
+import puppeteer from "puppeteer-core";
+
+const SITE = process.argv[2] ?? "http://127.0.0.1:8080/";
+const SHOTS = process.argv[3];
+const PAGE = "### Renewal\nApplicants must bring the original receipt.\nThe fee is $20 for five years.";
+const PLACE = [{ name: "Test Clinic", display_name: "Test Clinic, Nairobi", osm_type: "node", osm_id: 1, extratags: { opening_hours: "Mo-Fr 08:00-16:00", website: "https://clinic.example.org" } }];
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+let failures = 0;
+
+async function check(name, run, { width = 390, block } = {}) {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewport({ width, height: width < 600 ? 844 : 800 });
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    const url = request.url();
+    const answer = (contentType, body) => request.respond({ status: 200, contentType, body, headers: { "access-control-allow-origin": "*" } });
+    if (block?.test(url)) return request.abort();
+    if (url.includes("r.jina.ai")) return answer("text/plain", PAGE);
+    if (url.includes("nominatim")) return answer("application/json", JSON.stringify(PLACE));
+    return request.continue();
+  });
+  const on = {
+    page,
+    go: (path = "", until = "networkidle0") => page.goto(SITE + path, { waitUntil: until }),
+    text: () => page.evaluate(() => document.body.innerText),
+    click: async (words, within = "body") => {
+      const found = await page.evaluate((words, within) => {
+        const target = [...document.querySelectorAll(`${within} button, ${within} a`)].find((entry) => entry.textContent.includes(words) && entry.checkVisibility());
+        target?.click();
+        return Boolean(target);
+      }, words, within);
+      assert.ok(found, `no "${words}" to press`);
+      await wait(300);
+    },
+    shot: (file, fullPage = false) => SHOTS && page.screenshot({ path: `${SHOTS}/${file}.png`, fullPage }),
+  };
+  try {
+    await run(on);
+    assert.deepEqual(errors, []);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(wide <= 0, `${wide}px too wide`);
+    console.log(`ok   ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.log(`FAIL ${name}: ${error.message}`);
+  }
+  await context.close();
+}
+
+await check("the whole first screen shows before any script runs", async (on) => {
+  await on.page.setJavaScriptEnabled(false);
+  await on.go("", "load");
+  const top = await on.page.$eval("h1", (title) => title.getBoundingClientRect().top);
+  assert.ok(top < 300);
+  assert.match(await on.text(), /Don't get sent back home/);
+  await on.shot("no-script");
+});
+
+await check("if the page's code never arrives, it says so", async (on) => {
+  await on.go("", "load");
+  await wait(300);
+  assert.match(await on.text(), /The buttons didn't load/);
+  await on.shot("code-failed");
+}, { block: /assets\/.*\.js/ });
+
+await check("if a list file never arrives, it says so", async (on) => {
+  await on.go("", "load");
+  await wait(500);
+  assert.match(await on.text(), /The buttons didn't load/);
+}, { block: /core\/visits\.js/ });
+
+await check("if only the assistant fails, the lists still work", async (on) => {
+  await on.go();
+  assert.match(await on.text(), /assistant could not load/i);
+  await on.click("Schengen", "main li");
+  assert.match(await on.text(), /still to get ready/);
+}, { block: /runtime\/index\.js/ });
+
+await check("a link opens its own list and choice", async (on) => {
+  await on.go("#visit=ng-nin&for=child");
+  assert.match(await on.text(), /parent's or guardian's NIN slip/);
+  assert.match(await on.page.title(), /Get a NIN/);
+  await on.shot("direct-link");
+});
+
+await check("a link to a list we don't have says so, and leads out", async (on) => {
+  await on.go("#visit=moon-permit");
+  assert.match(await on.text(), /We don't have that list/);
+  await on.shot("unknown-list");
+  await on.click("See all visits");
+  assert.match(await on.text(), /Where are you going/);
+});
+
+await check("back and forward work", async (on) => {
+  await on.go();
+  await on.click("Schengen", "main li");
+  assert.match(on.page.url(), /#visit=schengen$/);
+  await on.page.goBack(); await wait(300);
+  assert.match(await on.text(), /Where are you going/);
+  await on.page.goForward(); await wait(300);
+  assert.equal(await on.page.$eval("h1", (title) => title.textContent), "Schengen visa appointment");
+});
+
+await check("ticks survive a reload, and the home page offers to carry on", async (on) => {
+  await on.go("#visit=schengen");
+  await on.page.click("#item-photo");
+  await on.page.click("#item-form");
+  await on.click("All visits");
+  await on.page.reload({ waitUntil: "networkidle0" });
+  assert.match(await on.text(), /Schengen visa appointment, Europe: 6 left/);
+  await on.shot("carry-on", true);
+  await on.click("6 left");
+  assert.equal(await on.page.$eval("#item-photo", (box) => box.dataset.state), "checked");
+  await on.click("Untick everything");
+  assert.match(await on.text(), /8 of 8 still to get ready/);
+});
+
+await check("everything ready", async (on) => {
+  await on.go("#visit=uk-gp");
+  for (const id of await on.page.$$eval("[id^=item-]", (boxes) => boxes.map((box) => box.id))) await on.page.click(`#${id}`);
+  assert.match(await on.text(), /You're ready to go/);
+  await wait(700);
+  assert.equal(await on.page.$eval(".walk svg[style]", (person) => person.style.left), "96%");
+  await on.shot("ready", true);
+});
+
+await check("search with no match leads somewhere", async (on) => {
+  await on.go();
+  await on.page.type("[aria-label='Search visits']", "library");
+  assert.match(await on.text(), /We haven't checked that one yet/);
+  await on.click("Show every visit");
+  assert.match(await on.text(), /See a doctor/);
+});
+
+await check("nothing is looked up before permission; then place, page and keep work", async (on) => {
+  let asked = 0;
+  on.page.on("request", (request) => { if (/nominatim|jina/.test(request.url())) asked += 1; });
+  await on.go("#visit=doctor");
+  await on.page.type("#place", "Test Clinic, Nairobi");
+  await on.click("Find it");
+  assert.match(await on.text(), /Tick the box first/);
+  assert.equal(asked, 0);
+  await on.page.evaluate(() => document.querySelector("form [role=checkbox]").click());
+  await on.click("Find it");
+  assert.match(await on.text(), /Mo-Fr 08:00-16:00/);
+  await on.click("Read its website"); await wait(300);
+  assert.match(await on.text(), /Under "Renewal"/);
+  await on.click("Keep");
+  assert.match(await on.text(), /What you found/);
+});
+
+await check("a pasted post is picked apart and marked as not official", async (on) => {
+  await on.go("#visit=doctor");
+  await (await on.page.$("[role=tab]:nth-child(3)")).click(); await wait(200);
+  await on.page.type("#post", "They asked me for two passport photographs and the network was down.");
+  await on.click("Pick out what matters");
+  await on.click("Keep");
+  assert.match(await on.text(), /Somebody's post/);
+});
+
+await check("the three tabs fit on a small phone", async (on) => {
+  await on.go();
+  const spill = await on.page.$eval("[role=tablist]", (list) => Math.max(...[...list.children].map((tab) => tab.getBoundingClientRect().right)) - list.getBoundingClientRect().right);
+  assert.ok(spill <= 0, `${spill}px out`);
+}, { width: 320 });
+
+await check("when the map can't be reached, it says so", async (on) => {
+  await on.go();
+  await on.page.evaluate(() => document.querySelector("form [role=checkbox]").click());
+  await on.page.type("#place", "Test Clinic"); await on.click("Find it");
+  assert.match(await on.text(), /map could not be reached/);
+}, { block: /nominatim/ });
+
+await check("the page for a wrong address", async (on) => {
+  await on.go("404.html");
+  assert.match(await on.text(), /Wrong door/);
+  await on.shot("404");
+}, { width: 1280 });
+
+await check("laptop: home and a list", async (on) => {
+  await on.go();
+  await on.shot("laptop-home", true);
+  await on.click("Renew a driver", "main li");
+  await on.shot("laptop-list", true);
+}, { width: 1366 });
+
+await browser.close();
+if (failures) process.exitCode = 1;

@@ -254,22 +254,22 @@ export const VISITS = [
       { id: "renew", label: "Renewal" },
     ],
     sources: [
+      { id: "nis", title: "Nigeria Immigration Service: 2026 service agreement", url: "https://immigration.gov.ng/wp-content/uploads/2026/04/SERVICE-LEVEL-AGREEMENT-2026_.pdf", type: "official", checked: "2027-01-01" },
       { id: "leadership", title: "Leadership newspaper: passport steps for 2026", url: "https://leadership.ng/easy-steps-to-apply-for-or-renew-a-nigerian-passport-online-in-2026/", type: "news", checked: "2027-01-01" },
     ],
     items: [
-      { id: "apply", kind: "before", label: "Apply, upload your documents and pay online", detail: "On passport.immigration.gov.ng.", source: "leadership" },
-      { id: "book", kind: "before", label: "Book your fingerprint and photo appointment", source: "leadership" },
-      { id: "slips", kind: "bring", label: "Printed appointment slip and application slip", source: "leadership" },
-      { id: "receipt", kind: "bring", label: "Payment receipt", source: "leadership" },
-      { id: "nin", kind: "bring", label: "NIN slip", source: "leadership" },
-      { id: "birth", kind: "bring", label: "Original birth certificate or court declaration of age", detail: "For a renewal, the report says this applies where required.", source: "leadership" },
-      { id: "origin", kind: "bring", label: "State or local government certificate of origin", detail: "For a renewal, the report says this applies where required.", source: "leadership" },
-      { id: "old", for: ["renew"], kind: "bring", label: "Your old passport booklet", source: "leadership" },
-      { id: "name", for: ["renew"], kind: "bring", optional: true, label: "Papers for a name change", detail: "This may mean a marriage certificate, court affidavit and newspaper publication.", source: "leadership" },
-      { id: "fee", kind: "pay", label: "₦100,000 for 32 pages and 5 years, or ₦200,000 for 64 pages and 10 years", detail: "Paid online before you go. Bank charges are extra.", source: "leadership" },
+      { id: "apply", kind: "before", label: "Apply online and upload your documents", detail: "You'll need your NIN slip, birth certificate or High Court declaration of age, local government certificate and a photo that passes their checker. For a renewal, also your passport data page.", source: "nis" },
+      { id: "book", kind: "before", label: "Pay online and book your appointment", source: "nis" },
+      { id: "slips", kind: "bring", label: "Appointment slip and payment receipt, printed", source: "nis" },
+      { id: "old", for: ["renew"], kind: "bring", label: "Your old passport booklet", source: "nis" },
+      { id: "originals", kind: "bring", label: "The originals of what you uploaded", detail: "The official page doesn't say to bring them, but a news report does. Take them to be safe.", source: "leadership" },
+      { id: "fee", kind: "pay", label: "₦100,000 for 32 pages and 5 years, or ₦200,000 for 64 pages and 10 years", detail: "You pay online before you go. Bank charges are extra.", source: "nis" },
+      { id: "wait-fresh", for: ["fresh"], kind: "know", label: "A first passport takes 42 days after your fingerprints and photo", source: "nis" },
+      { id: "wait-renew", for: ["renew"], kind: "know", label: "A renewal takes 21 days after your fingerprints and photo", source: "nis" },
+      { id: "hours", kind: "know", label: "Open Monday to Friday, 8am to 4pm", source: "nis" },
     ],
     disagreements: [],
-    unknowns: ["We have not confirmed this list on an official page. Check it on passport.immigration.gov.ng before you pay."],
+    unknowns: ["Changing your name or other details needs extra papers. Check the official page for those."],
   },
   {
     id: "ng-licence", group: "driving",
@@ -352,6 +352,7 @@ export function requirements(visitId, variantId) {
       claims: entry.claims.map((claim) => ({ value: claim.value, source: { ...source(claim.source) } })),
     })),
     unknowns: [...visit.unknowns],
+    checked: visit.sources.map((entry) => entry.checked).sort()[0],
   };
 }
 
