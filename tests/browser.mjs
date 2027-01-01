@@ -8,24 +8,34 @@ const SITE = process.argv[2] ?? "http://127.0.0.1:8080/";
 const SHOTS = process.argv[3];
 const PAGE = "### Renewal\nApplicants must bring the original receipt.\nThe fee is $20 for five years.";
 const PLACE = [{ name: "Test Clinic", display_name: "Test Clinic, Nairobi", osm_type: "node", osm_id: 1, extratags: { opening_hours: "Mo-Fr 08:00-16:00", website: "https://clinic.example.org" } }];
+const SSE = (delta) => `data: ${JSON.stringify({ model: "test", choices: [{ delta, finish_reason: delta.tool_calls ? "tool_calls" : "stop" }] })}\n\ndata: [DONE]\n\n`;
+const CALL = (name, args) => SSE({ tool_calls: [{ index: 0, id: `c-${name}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 let failures = 0;
 
-async function check(name, run, { width = 390, block } = {}) {
+async function check(name, run, { width = 390, block, model } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewport({ width, height: width < 600 ? 844 : 800 });
   await page.setRequestInterception(true);
-  page.on("request", (request) => {
+  let asked = 0;
+  page.on("request", async (request) => {
     const url = request.url();
     const answer = (contentType, body) => request.respond({ status: 200, contentType, body, headers: { "access-control-allow-origin": "*" } });
     if (block?.test(url)) return request.abort();
     if (url.includes("r.jina.ai")) return answer("text/plain", PAGE);
     if (url.includes("nominatim")) return answer("application/json", JSON.stringify(PLACE));
+    if (url.includes("/api/v1/chat/completions")) {
+      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
+      if (request.method() === "OPTIONS") return request.respond({ status: 204, headers: cors });
+      await wait(500);
+      const body = model?.[asked++];
+      return request.respond(body ? { status: 200, contentType: "text/event-stream", body, headers: cors } : { status: 429, contentType: "text/plain", body: "Today's free questions are used up.", headers: cors });
+    }
     return request.continue();
   });
   const on = {
@@ -81,6 +91,7 @@ await check("if a list file never arrives, it says so", async (on) => {
 await check("if only the assistant fails, the lists still work", async (on) => {
   await on.go();
   assert.match(await on.text(), /assistant could not load/i);
+  await on.shot("assistant-failed", true);
   await on.click("Schengen", "main li");
   assert.match(await on.text(), /still to get ready/);
 }, { block: /runtime\/index\.js/ });
@@ -185,6 +196,37 @@ await check("the page for a wrong address", async (on) => {
   assert.match(await on.text(), /Wrong door/);
   await on.shot("404");
 }, { width: 1280 });
+
+const CHAT = [CALL("website_open_visit", { visitId: "schengen" }), CALL("website_set_ready", { itemId: "photo", ready: true }), SSE({ content: "I opened your **Schengen visa** list and ticked your photo. People most often forget:\n\n- travel insurance\n- proof of money" })];
+for (const width of [390, 1366]) {
+  await check(`the chat answers without a key, and works the page (${width}px)`, async (on) => {
+    await on.go();
+    await wait(500);
+    assert.doesNotMatch(await on.text(), /API key required|To start, connect/);
+    await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-${width}.png` } : {});
+    await on.click("Schengen visa appointment next week", "#assistant");
+    await wait(300);
+    assert.match(await on.text(), /Thinking…|Opening your list…/);
+    await wait(600);
+    await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-busy-${width}.png` } : {});
+    await wait(2500);
+    assert.match(await on.text(), /People most often forget/);
+    assert.equal(await on.page.$eval("#item-photo", (box) => box.dataset.state), "checked");
+    const box = await on.page.$eval("#ns-input", (input) => input.getBoundingClientRect().top);
+    assert.ok(box > 0 && box < 850, `the chat moved away, to ${box}px`);
+    await on.page.screenshot(SHOTS ? { path: `${SHOTS}/after-answer-${width}.png` } : {});
+    await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-answer-${width}.png` } : {});
+    await on.page.evaluate(() => document.querySelectorAll(".desk-small > details").forEach((entry) => { entry.open = true; }));
+    await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/desk-open-${width}.png` } : {});
+  }, { width, model: CHAT });
+}
+
+await check("when the free questions are used up, the chat says so", async (on) => {
+  await on.go();
+  await on.click("new doctor tomorrow", "#assistant");
+  await wait(1200);
+  assert.match(await on.text(), /Today's free questions are used up/);
+});
 
 await check("laptop: home and a list", async (on) => {
   await on.go();

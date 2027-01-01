@@ -1,28 +1,68 @@
-// Starts the browser agents in the page's "Ask" section.
-const GREETING = "Where are you going? Tell me the office and what you want done, such as \"renew my driver's licence\". I'll open the list and tell you what people forget.";
+// Starts the browser agents in the chat window, and tells the page what they are doing.
+const GREETING = "Hello. Where are you going? Tell me the office and what you want done, and I'll open the list and say what people forget.";
 
-async function start() {
-  const section = document.querySelector("#assistant");
-  const status = document.querySelector("#assistant-status");
-  const base = new URL("./", import.meta.url).href;
-  try {
-    const { boot } = await import("./runtime/index.js");
-    const { engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });
-    section.dataset.state = "ready";
-    const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
-    status.textContent = needsKey ? "The lists above work without AI. To chat, add an AI key under AI model settings." : "Ready.";
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first && !needsKey) first.textContent = GREETING;
-  } catch (error) {
-    status.textContent = "The assistant could not load. The lists above still work.";
-    section.dataset.state = "failed";
-    const retry = document.createElement("button");
-    retry.className = "retry";
-    retry.textContent = "Try again";
-    retry.addEventListener("click", () => location.reload());
-    status.after(retry);
-    console.error("Assistant startup failed", error);
-  }
+// What each step means to a visitor. The runtime's own words name its tools.
+const STEPS = {
+  website_find_visit: "Looking for your list",
+  website_get_trip: "Reading your list",
+  website_open_visit: "Opening your list",
+  website_set_ready: "Ticking it off",
+  website_get_requirements: "Reading the list",
+  website_find_place: "Looking on the map",
+  website_read_public_page: "Reading the page",
+  website_keep_finding: "Adding it to your list",
+  page_checker: "Asking the page checker",
+};
+const CHECKERS = ["website_read_public_page", "website_keep_finding"];
+const IDLE = { guide: "", checker: "" };
+
+/** Show each step in plain words, in the chat and on the helpers' cards. */
+function followSteps(trace, root, onWork) {
+  let work = IDLE;
+  const show = (next) => {
+    work = next;
+    onWork(work);
+  };
+  trace.addEventListener("event", ({ detail }) => {
+    if (detail.kind === "run") return show(detail.phase === "start" ? { guide: "Thinking", checker: "" } : detail.phase === "end" ? IDLE : work);
+    if (!work.guide || detail.phase !== "start") return;
+    const step = STEPS[detail.tool];
+    if (CHECKERS.includes(detail.tool)) show({ guide: "Waiting for the page checker", checker: step });
+    else if (detail.kind === "agent") show(detail.agent === "page_checker" ? { guide: "Waiting for the page checker", checker: "Getting ready to read" } : { guide: "Thinking", checker: "" });
+    else if (step) show({ guide: step, checker: "" });
+  });
+  // The runtime writes its own status line and box hint. Put ours in their place.
+  const input = root.querySelector("#ns-input");
+  const plain = () => {
+    const line = root.querySelector(".ns-turn-status-text");
+    const words = `${work.checker || work.guide || "Thinking"}…`;
+    if (line && line.textContent !== words) line.textContent = words;
+    const hint = root.querySelector('[data-turn-active="true"]') ? "Add something while it works" : "Type your question";
+    if (input.placeholder !== hint) input.placeholder = hint;
+  };
+  new MutationObserver(plain).observe(root.querySelector("[data-ns-slot=chat]"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "data-turn-active"] });
+  plain();
 }
 
-await start();
+export async function start({ work }) {
+  const root = document.querySelector("#agent-app");
+  const base = new URL("./", import.meta.url).href;
+  const { boot } = await import("./runtime/index.js");
+  const { engine, trace } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href });
+  root.querySelector("#ns-input").setAttribute("aria-label", "Your question");
+  const first = root.querySelector("#ns-msgs .ns-msg.bot");
+  const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+  if (first && !needsKey) first.textContent = GREETING;
+  // The runtime names the model the agents ask for. Our server answers with Gemini.
+  if (engine.publisherFundedLLM) root.querySelector("#ns-in-use").textContent = "In use: Google Gemini, paid for by Go Once. You don't need a key.";
+  // The list of page actions is for the curious, so it sits with the step-by-step log.
+  const actions = root.querySelector(".ns-action-status");
+  if (actions) root.querySelector("[data-ns-slot=agents]").before(actions);
+  followSteps(trace, root, work);
+}
+
+export function ask(question) {
+  const input = document.querySelector("#ns-input");
+  input.value = question;
+  document.querySelector("#ns-send").click();
+}

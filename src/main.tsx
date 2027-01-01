@@ -24,7 +24,6 @@ try {
     hydrateRoot(root, app);
   }
   page.dataset.state = "ready";
-  import(/* @vite-ignore */ url("site.js"));
 } catch (error) {
   console.error("The page could not start", error);
   page.dataset.state = "failed";

@@ -43,7 +43,7 @@
   a { text-underline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
-.wrap, .assistant, .site-footer { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
+.wrap, .site-footer { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
 
 /* What the first seconds look like. <html data-state> is set in index.html and main.tsx. */
 #opening, #failed { display: none; }
@@ -52,10 +52,7 @@
 @keyframes knock { 50% { transform: translateY(-8px); } }
 [data-state="failed"] #failed, .noscript { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 12px 20px; background: var(--ink); color: #fff; }
 #failed button { min-height: 44px; padding-inline: 20px; border-radius: 99px; background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
-.assistant[data-state="loading"] #agent-app { min-height: 560px; border-radius: 28px; background: #e9ecf1; margin-top: 16px; }
-html[data-state="failed"] .assistant { display: none; }
-.assistant[data-state="failed"] #agent-app { display: none; }
-.assistant .retry { margin-top: 12px; min-height: 44px; padding-inline: 20px; border-radius: 99px; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
+html[data-state="failed"] #assistant { display: none; }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2314203a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 18px center; }
 
 .street { display: block; width: 100%; min-width: 900px; margin-inline: auto; font-family: var(--font-display); }
@@ -66,32 +63,92 @@ html[data-state="failed"] .assistant { display: none; }
 .sample { background: #fff; border-radius: 28px; padding: 24px; margin-bottom: 28px; box-shadow: 0 24px 50px -18px rgb(20 32 58 / 0.35); }
 .walk { display: flex; align-items: flex-end; margin-top: 20px; }
 
-.assistant { margin-top: 80px; }
-.assistant h2 { font-family: var(--font-display); font-size: clamp(2.25rem, 4vw, 3rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
-.assistant p { margin-top: 10px; max-width: 64ch; }
-.assistant .assistant-note { font-size: 0.875rem; color: var(--muted-foreground); }
-#assistant-status { font-weight: 700; }
-.assistant-panels { display: grid; gap: 16px; margin-top: 16px; }
 .site-footer { margin-top: 56px; padding-block: 24px 40px; font-size: 0.875rem; color: var(--muted-foreground); }
 .site-footer p + p { margin-top: 6px; }
 .site-footer a { color: var(--primary); text-decoration: underline; }
 
+/* The service window: a yellow wall, a striped awning, and the chat under it. */
+.desk { display: grid; gap: 32px; padding: 28px 20px 24px; border-radius: 2rem; background: var(--sun); }
+.desk > * { min-width: 0; }
+.desk [hidden] { display: none; }
+/* An odd number of stripes, so both ends are green. The shadow is on the outside, where the scallops can't cut it. */
+.awning { --stripes: 7; position: relative; z-index: 1; height: 44px; margin-inline: -10px; filter: drop-shadow(0 4px 0 rgb(20 32 58 / 0.18)); pointer-events: none; }
+.awning::before { content: ""; position: absolute; inset: 0; border-radius: 14px 14px 0 0;
+  background: repeating-linear-gradient(90deg, var(--primary) 0 calc(100% / var(--stripes)), #fff 0 calc(200% / var(--stripes)));
+  mask: linear-gradient(#000 0 0) top / 100% 22.5px no-repeat, radial-gradient(50% 100% at 50% 0, #000 97%, #0000) 0 22px / calc(100% / var(--stripes)) 22px repeat-x; }
+@media (min-width: 640px) { .awning { --stripes: 13; } }
+.desk-window [data-ns-slot="chat"] { height: 600px; margin-top: -24px; overflow: hidden; background: #fff; }
+.ledge { position: relative; display: flex; align-items: center; min-height: 64px; margin-inline: -10px; padding: 4px 24px; border-radius: 0 0 20px 20px; background: var(--ink); color: #fff; }
+.desk-window { position: relative; }
+.desk-opening { position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted-foreground); }
+.desk-small { font-size: 0.9375rem; }
+.desk-small > p { max-width: 80ch; }
+.desk-small details { border-top: 1px solid rgb(20 32 58 / 0.2); }
+.desk-small details:first-of-type { margin-top: 16px; }
+#agent-app .desk-small > details > summary { min-height: 48px; padding: 12px 0; cursor: pointer; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.desk-small > details[open] { padding-bottom: 20px; }
+@media (min-width: 640px) { .desk { padding: 40px; } }
+@media (min-width: 1024px) {
+  .desk { grid-template: "intro window" auto "helpers window" 1fr "small small" auto / minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 48px; }
+  .desk-intro { grid-area: intro; } .desk-window { grid-area: window; } .desk-helpers { grid-area: helpers; align-self: end; } .desk-small { grid-area: small; }
+  .desk-window { display: flex; flex-direction: column; }
+  .desk-window [data-ns-slot="chat"] { flex: 1; min-height: 600px; height: auto; position: relative; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { position: absolute; inset: 0; }
+}
+
+/* The runtime's own parts, dressed like the rest of the page. */
 #agent-app {
   --ns-font: "Public Sans Variable", system-ui, sans-serif;
-  --ns-bg: #ffffff; --ns-fg: #14203a; --ns-primary: #0b6b62; --ns-accent: #0b6b62;
-  --ns-border: #cfd5df; --ns-panelbg: #ffffff; --ns-msgbg: #eef1f5; --ns-muted: #55607a;
+  --ns-bg: #ffffff; --ns-fg: #14203a; --ns-primary: #0b6b62; --ns-accent: #0b6b62; --ns-radius: 22px;
+  --ns-border: #dde1e9; --ns-panelbg: #ffffff; --ns-msgbg: #eef1f5; --ns-muted: #55607a;
 }
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
-#agent-app .ns-chat { background: var(--ns-bg); }
-#agent-app .ns-header { flex-wrap: wrap; }
-#agent-app .ns-consent { background: #fffbeb; }
-#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-chat { border: 0; border-radius: 0; background: #fff; }
+#agent-app .ns-msgs { gap: 12px; padding: 44px 16px 16px; overscroll-behavior: contain; }
+#agent-app .ns-msg { max-width: 88%; padding: 12px 18px; line-height: 1.5; overflow-wrap: break-word; }
+#agent-app .ns-msg.bot { border-bottom-left-radius: 6px; }
+#agent-app .ns-msg.user { border-bottom-right-radius: 6px; background: var(--ink); }
+#agent-app .ns-msg ul { list-style: disc; padding-left: 20px; }
+#agent-app .ns-msg ol { list-style: decimal; padding-left: 22px; }
+#agent-app .ns-msg a { color: var(--primary); text-decoration: underline; }
+#agent-app .ns-turn-status { background: none; padding-inline: 4px; font-weight: 600; }
+#agent-app .ns-turn-status-text { font-size: 1rem; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
-#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-inputbar { gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+#agent-app .ns-inputbar input { flex: 1 1 150px; min-height: 52px; padding-inline: 20px; border: 2px solid var(--input); border-radius: 99px; font-size: 1rem; }
+#agent-app .ns-inputbar input::placeholder { color: var(--muted-foreground); opacity: 1; }
+#agent-app .ns-inputbar button { min-height: 52px; padding-inline: 24px; border-radius: 99px; font-size: 1rem; font-weight: 700; }
+#agent-app #ns-newchat { padding-inline: 16px; border: 0 !important; color: var(--ink) !important; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+#agent-app .ns-consent { background: #fff6d6; border-color: var(--sun); }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-widget { border: 2px solid var(--border); border-radius: 22px; padding: 18px; }
+#agent-app :is(.ns-w-btn, .ns-consent-actions button) { min-height: 44px; border-radius: 99px; padding-inline: 20px; font-size: 1rem; }
+#agent-app .ns-w-choice { min-height: 52px; border: 2px solid var(--border); border-radius: 16px; background: #fff; }
+#agent-app :is(.ns-w-ctitle, .ns-w-label, .ns-w-head) { font-size: 1rem; }
+#agent-app :is(.ns-w-csub, .ns-w-cmeta, .ns-w-desc, .ns-w-fdesc, .ns-w-field) { font-size: 0.875rem; }
+
+#agent-app .ns-settings-body { gap: 12px; padding: 20px; border-radius: 22px; background: #fff; font-size: 0.9375rem; }
+#agent-app .ns-settings-body label { gap: 6px; font-weight: 600; color: var(--ink); }
+#agent-app .ns-settings-body :is(input, select) { width: 100%; min-height: 48px; padding-inline: 14px; border: 2px solid var(--input); border-radius: 14px; background: #fff; font-size: 1rem; }
+#agent-app .ns-settings-body button { min-height: 44px; padding-inline: 20px; border-radius: 99px; font-weight: 600; }
+#agent-app .ns-settings-body button:not(#ns-apply) { border: 2px solid var(--input); background: #fff; color: var(--ink); }
+#agent-app :is(.ns-in-use, .ns-hint, .ns-key-help) { font-size: 0.875rem; }
+#agent-app .ns-settings-advanced > summary { color: var(--ink); }
+
+#agent-app .ns-header { flex-wrap: wrap; border: 0; padding: 0 0 12px; }
+#agent-app .ns-title { display: none; }
+#agent-app .ns-llmbadge { order: 1; margin: 0; font-size: 0.875rem; font-weight: 600; padding: 6px 14px; border: 0; border-radius: 99px; background: #fff; color: var(--ink); }
+/* Our own two cards replace the runtime's. Its log is always on, because you open it to see it. */
+#agent-app :is(.ns-devtoggle, .ns-agents, .ns-breadcrumb) { display: none; }
+#agent-app .ns-dev { display: flex; }
+#agent-app .ns-action-status { border: 0; max-height: none !important; padding: 0 0 12px !important; font-size: 0.9375rem !important; }
+#agent-app :is(.ns-graph, .ns-log) { border: 0; border-radius: 22px; padding: 18px; background: #fff; }
+#agent-app :is(.ns-graph, .ns-log) h3 { font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
+#agent-app .ns-log { max-height: 420px; }
+#agent-app .ns-row { overflow-wrap: anywhere; }
 body > dialog { margin: auto; }
 
 @media print {
-  .assistant, .site-footer, .no-print { display: none !important; }
+  .site-footer, .no-print { display: none !important; }
   body { background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { CheckMore } from "./check-more";
+import { Desk } from "./desk";
 import { Message } from "./message";
 import { applyHash, writeHash } from "./route";
 import { Street } from "./street";
@@ -52,6 +53,8 @@ export function App({ trip, unknownVisit }: { trip: TripApi; unknownVisit: boole
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (openId) setLost(false);
+    // The assistant opened it: stay with the chat. The ledge under it links to the list.
+    if (document.querySelector('#agent-app [data-turn-active="true"]')) return document.querySelector(".desk-window")!.scrollIntoView({ block: "center" });
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [openId]);
@@ -76,6 +79,7 @@ export function App({ trip, unknownVisit }: { trip: TripApi; unknownVisit: boole
             </div>
           ) : <Home trip={trip} />}
         <CheckMore trip={trip} view={view} />
+        <Desk trip={trip} view={view} />
       </main>
     </>
   );
