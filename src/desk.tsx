@@ -11,7 +11,7 @@ type Site = { start(on: { work(work: Work): void }): Promise<void>; ask(question
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const IDLE: Work = { guide: "", checker: "" };
-const ANYWHERE = ["I'm seeing a new doctor tomorrow. What should I bring?", "I have a Schengen visa appointment next week.", "I've never had a driver's licence. How do I get one in Nigeria?"];
+const ANYWHERE = ["I'm seeing a new doctor tomorrow. What should I bring?", "I have a Schengen visa appointment next week.", "I've never had a driver's licence. How do I get one in Nigeria?", "Is Marigold Clinic doing blood tests tomorrow?"];
 const ON_A_LIST = ["What should I sort out first?", "What's left on my list?", "How sure are you about the cost?"];
 
 export function Desk({ trip, view }: { trip: TripApi; view: TripView }) {
@@ -86,7 +86,8 @@ export function Desk({ trip, view }: { trip: TripApi; view: TripView }) {
         </div>
 
         <div className="desk-small" hidden={stage === "failed"}>
-          <p>It's free, with a daily limit. What you type, and the list it reads, go to Google's Gemini AI, and Google may use them to improve its products. Leave out ID numbers and private health details.</p>
+          <p>Marigold Clinic is <a className="font-semibold underline underline-offset-4" href="https://marigold-clinic-demo.vercel.app/">a made-up clinic</a>. It shows how a real office could answer you about today. Go Once always asks you before it contacts another site.</p>
+          <p className="mt-2">It's free, with a daily limit. What you type, and the list it reads, go to Google's Gemini AI, and Google may use them to improve its products. Leave out ID numbers and private health details.</p>
           <details>
             <summary>AI model settings: use your own key</summary>
             <div data-ns-slot="settings" />

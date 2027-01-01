@@ -14,6 +14,7 @@
         "I have a Schengen visa appointment next week. What do they ask for?",
         "I have my passport and my photo. What's left?",
         "How much is a driver's licence renewal in Nigeria, and how sure are you?",
+        "Is Marigold Clinic doing blood tests tomorrow?",
         "Can you book the appointment and pay for me?"
       ]
     }
@@ -24,11 +25,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://marigold-clinic-demo.vercel.app"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only."
+    "note": "Calls the sites in allowed_peers, each after the visitor agrees."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

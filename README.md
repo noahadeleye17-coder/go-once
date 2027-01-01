@@ -17,7 +17,7 @@ npm run build
 
 `npm run build` writes the whole site to `dist/`. It also writes the home page into the HTML, so people see it before any script loads, and makes `404.html`.
 
-To click through the built site in Chrome, serve `dist/` and run `node tests/browser.mjs <address>`.
+To click through the built site in Chrome, run `npm run build:clinic` too, serve `dist/` and run `node tests/browser.mjs <address>`.
 
 Any static host can serve the lists. The free chat needs Vercel. The host must send `Access-Control-Allow-Origin: *` on the public files, so other agentic sites can read them. `vercel.json` sets this up on Vercel.
 
@@ -33,6 +33,17 @@ Any static host can serve the lists. The free chat needs Vercel. The host must s
 - `api/v1/reports.js` takes in "What really happened" reports. People only tap fixed choices, so there is no text to moderate and nothing that can trick an agent. It saves the month and the choices, never who sent them, in one private file (`reports.json`) in Vercel Blob. Anyone can read the counts.
 - The lists work without AI.
 
+## Linked site: Marigold Clinic
+
+[Marigold Clinic](https://marigold-clinic-demo.vercel.app/) is a made-up clinic in `clinic/`. It shows how a real office could answer for itself: if it's open today, what to bring, what it costs and what's wrong at the desk. It has its own address, so Go Once talks to it the way it would talk to any other office's site.
+
+- Its network is `https://marigold-clinic-demo.vercel.app/marigold_clinic`. Ask "Is Marigold Clinic doing blood tests tomorrow?" to try it.
+- Before anything is sent, a card shows the clinic's name, its address and the question. "Always allow" skips the card for that address until you reload.
+- The question is one short sentence. The assistant is told never to put names, phone numbers or health details in it. Nothing filters it, so read the card.
+- The clinic's agent runs in your browser and can only read its opening hours, notices, prices and what to bring. Its AI calls go through Go Once's free route, and they use more than the card's estimate.
+
+Build it with `npm run build:clinic`. After changing its `.hocon`, run `npm run agents:clinic`. On Vercel it is a second project on this same repository, with the root directory set to `clinic`.
+
 To run your own copy, set `GEMINI_API_KEY` in Vercel and connect a private Blob store. Then put your address in `llm_router.base_url` in `public/agent-manifest.json` and in the two files in `api/v1/`.
 
 After changing `go_once.hocon` or `agent-manifest.json`, rebuild the agent files. This expects the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) repository next to this folder.
@@ -44,7 +55,7 @@ npm run agents
 ## Limits
 
 - It can't read pages that need a login, and it doesn't search social media by itself. You can paste a post instead.
-- It doesn't know if an office has network or staff today.
+- It doesn't know if a real office has network or staff today. No real office answers for itself yet; the one that does is made up.
 - Lists were checked on 1 January 2027. Each one shows its date, because offices change their rules.
 
 ## Credits

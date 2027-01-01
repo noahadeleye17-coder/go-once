@@ -30,9 +30,10 @@ function withoutSignatures(messages) {
     : message);
 }
 
-export function makeChat({ key, origin, network, counter, fetcher = fetch, now = () => new Date(), log = console }) {
-  const starts = openings(network);
-  const ownTools = new Set([...network.tools.map((tool) => tool.name), "render_cruse"]);
+/** partners: networks of sites Go Once can ask. Their agents run in the visitor's browser too, so their calls come here. */
+export function makeChat({ key, origin, network, partners = [], counter, fetcher = fetch, now = () => new Date(), log = console }) {
+  const starts = [network, ...partners.map((partner) => partner.network)].flatMap(openings);
+  const ownTools = new Set([network, ...partners.map((partner) => partner.network)].flatMap((entry) => entry.tools.map((tool) => tool.name)).concat(partners.map((partner) => partner.name), "render_cruse"));
   const cors = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" };
   const say = (status, text) => new Response(text, { status, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 

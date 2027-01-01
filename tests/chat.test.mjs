@@ -68,3 +68,15 @@ test("one visitor can't use everybody's questions", async () => {
   assert.equal((await ask({}, { "x-real-ip": "5.6.7.8" })).status, 200);
   assert.equal(sent.length, LIMITS.perMinute + 1);
 });
+
+test("the made-up clinic's agent can answer here too, but not an unknown site's", async () => {
+  const clinic = JSON.parse(await readFile(new URL("../clinic/public/marigold_clinic.network.json", import.meta.url), "utf8"));
+  const sent = [];
+  const chat = makeChat({ key: "k", origin, network, partners: [{ name: "marigold_clinic", network: clinic }], counter: async () => 1, fetcher: async (url, options) => { sent.push(options); return new Response("data: {}"); } });
+  const ask = (content, tool) => chat.post(new Request("https://site.example/api", { method: "POST", headers: { origin }, body: JSON.stringify({ ...body, messages: [{ role: "system", content }, body.messages[1]], tools: [{ type: "function", function: { name: tool } }] }) }));
+  assert.equal((await ask(openings(clinic)[0], "website_get_service")).status, 200);
+  assert.equal((await ask(openings(network)[0], "marigold_clinic")).status, 200);
+  assert.equal((await ask("You are the front desk of Another Clinic.", "website_get_service")).status, 403);
+  assert.equal((await ask(openings(clinic)[0], "other_clinic")).status, 403);
+  assert.equal(sent.length, 2);
+});

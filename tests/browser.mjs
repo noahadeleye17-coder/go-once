@@ -2,6 +2,7 @@
 //   node tests/browser.mjs http://127.0.0.1:8080/ [folder for screenshots]
 // Map and page lookups are answered here, so nothing leaves the computer.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import puppeteer from "puppeteer-core";
 
 const SITE = process.argv[2] ?? "http://127.0.0.1:8080/";
@@ -10,6 +11,7 @@ const PAGE = "### Renewal\nApplicants must bring the original receipt.\nThe fee 
 const PLACE = [{ name: "Test Clinic", display_name: "Test Clinic, Nairobi", osm_type: "node", osm_id: 1, extratags: { opening_hours: "Mo-Fr 08:00-16:00", website: "https://clinic.example.org" } }];
 const SSE = (delta) => `data: ${JSON.stringify({ model: "test", choices: [{ delta, finish_reason: delta.tool_calls ? "tool_calls" : "stop" }] })}\n\ndata: [DONE]\n\n`;
 const CALL = (name, args) => SSE({ tool_calls: [{ index: 0, id: `c-${name}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+const CLINIC = "https://marigold-clinic-demo.vercel.app/";
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
@@ -23,12 +25,17 @@ async function check(name, run, { width = 390, block, model } = {}) {
   await page.setViewport({ width, height: width < 600 ? 844 : 800 });
   await page.setRequestInterception(true);
   let asked = 0;
-  const sent = [];
+  const sent = [], visited = [], prompts = [];
   page.on("request", async (request) => {
     const url = request.url();
     const answer = (contentType, body) => request.respond({ status: 200, contentType, body, headers: { "access-control-allow-origin": "*" } });
     if (block?.test(url)) return request.abort();
     if (url.includes("r.jina.ai")) return answer("text/plain", PAGE);
+    if (url.startsWith(CLINIC)) {
+      visited.push(url);
+      const file = new URL(url).pathname.slice(1) || "index.html";
+      return answer({ js: "text/javascript", json: "application/json", html: "text/html" }[file.split(".").at(-1)] ?? "text/plain", await readFile(new URL(`../clinic/dist/${file}`, import.meta.url)));
+    }
     if (url.includes("nominatim")) return answer("application/json", JSON.stringify(PLACE));
     if (url.includes("/api/v1/reports")) {
       if (request.method() === "POST") sent.push(JSON.parse(request.postData()));
@@ -39,13 +46,14 @@ async function check(name, run, { width = 390, block, model } = {}) {
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
       if (request.method() === "OPTIONS") return request.respond({ status: 204, headers: cors });
       await wait(500);
+      prompts.push(request.postData());
       const body = model?.[asked++];
       return request.respond(body ? { status: 200, contentType: "text/event-stream", body, headers: cors } : { status: 429, contentType: "text/plain", body: "Today's free questions are used up.", headers: cors });
     }
     return request.continue();
   });
   const on = {
-    page, sent,
+    page, sent, visited, prompts,
     go: (path = "", until = "networkidle0") => page.goto(SITE + path, { waitUntil: until }),
     text: () => page.evaluate(() => document.body.innerText),
     click: async (words, within = "body") => {
@@ -260,6 +268,28 @@ await check("the assistant can open one list after another in the same chat", as
   assert.equal(await on.page.$eval("h1", (title) => title.textContent), "Get a NIN");
   assert.match(await on.text(), /Third answer/);
 }, { model: [CALL("website_open_visit", { visitId: "schengen" }), SSE({ content: "First answer" }), CALL("website_open_visit", { visitId: "doctor" }), SSE({ content: "Second answer" }), CALL("website_open_visit", { visitId: "ng-nin" }), SSE({ content: "Third answer" })] });
+
+const ASK_CLINIC = CALL("marigold_clinic", { request: "Blood test on 2027-01-15: open, hours, what to bring, price?" });
+await check("the made-up clinic answers from its own site, only after a yes", async (on) => {
+  await on.go();
+  await on.click("Is Marigold Clinic doing", "#assistant"); await wait(1500);
+  assert.match(await on.text(), /Ask Marigold Clinic \(made up\) for you\?/);
+  assert.deepEqual(on.visited, []);
+  await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/clinic-card.png` } : {});
+  await on.click("Allow", "#assistant"); await wait(5000);
+  assert.ok(on.visited.some((url) => url.endsWith("bridge/bridge-actions.js")));
+  assert.match(on.prompts[2], /test request form/, "the clinic's own facts never reached its agent");
+  assert.match(await on.text(), /Bring your request form/);
+  await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/clinic-answer.png` } : {});
+}, { model: [ASK_CLINIC, CALL("website_get_service", { serviceId: "blood" }), SSE({ content: "The clinic says: form and card." }), SSE({ content: "Bring your request form." })] });
+
+await check("saying no to the clinic contacts nobody", async (on) => {
+  await on.go();
+  await on.click("Is Marigold Clinic doing", "#assistant"); await wait(1500);
+  await on.click("Decline", "#assistant"); await wait(1500);
+  assert.deepEqual(on.visited, []);
+  assert.match(on.prompts[1], /declined/);
+}, { model: [ASK_CLINIC, SSE({ content: "I didn't ask the clinic." })] });
 
 await check("when the free questions are used up, the chat says so", async (on) => {
   await on.go();

@@ -12,6 +12,7 @@ const STEPS = {
   website_read_public_page: "Reading the page",
   website_keep_finding: "Adding it to your list",
   page_checker: "Asking the page checker",
+  marigold_clinic: "Asking Marigold Clinic",
 };
 const CHECKERS = ["website_read_public_page", "website_keep_finding"];
 const IDLE = { guide: "", checker: "" };
@@ -56,6 +57,27 @@ function showAnswerFromTop(trace, root) {
   });
 }
 
+/** Before another site is asked, a card waits for a yes. Name it and move to it, but never away from the page's own form. */
+function announceCards(engine) {
+  const ask = engine.onConsent;
+  engine.onConsent = async (info) => {
+    const answer = ask(info);
+    const card = [...document.querySelectorAll("#ns-msgs .ns-consent")].at(-1);
+    const title = card?.querySelector(".ns-consent-title");
+    if (title) {
+      title.textContent = `Ask ${info.peerLabel} for you?`;
+      card.setAttribute("role", "group");
+      card.setAttribute("aria-label", title.textContent);
+      title.tabIndex = -1;
+      const active = document.activeElement;
+      if (!active || active === document.body || active.closest("#agent-app")) title.focus({ preventScroll: true });
+    }
+    const decision = await answer;
+    if (!document.activeElement || document.activeElement === document.body) document.querySelector("#ns-input").focus({ preventScroll: true });
+    return decision;
+  };
+}
+
 export async function start({ work }) {
   const root = document.querySelector("#agent-app");
   const base = new URL("./", import.meta.url).href;
@@ -70,6 +92,7 @@ export async function start({ work }) {
   // The list of page actions is for the curious, so it sits with the step-by-step log.
   const actions = root.querySelector(".ns-action-status");
   if (actions) root.querySelector("[data-ns-slot=agents]").before(actions);
+  announceCards(engine);
   followSteps(trace, root, work);
   showAnswerFromTop(trace, root);
 }
