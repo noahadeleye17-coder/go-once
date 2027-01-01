@@ -17,18 +17,20 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 let failures = 0;
 
-async function check(name, run, { width = 390, block, model } = {}) {
+async function check(name, run, { width = 390, block, model, swap, breaks } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewport({ width, height: width < 600 ? 844 : 800 });
   await page.setRequestInterception(true);
-  let asked = 0;
+  let asked = 0, swapped = 0;
   const sent = [], visited = [], prompts = [];
   page.on("request", async (request) => {
     const url = request.url();
     const answer = (contentType, body) => request.respond({ status: 200, contentType, body, headers: { "access-control-allow-origin": "*" } });
+    // swap: serve an older file this many times, as happens while a new version goes live.
+    if (swap && url.endsWith("core/offices.js") && swapped++ < swap) return answer("text/javascript", "export const officeFor = () => null;");
     if (block?.test(url)) return request.abort();
     if (url.includes("r.jina.ai")) return answer("text/plain", PAGE);
     if (url.startsWith(CLINIC)) {
@@ -69,7 +71,7 @@ async function check(name, run, { width = 390, block, model } = {}) {
   };
   try {
     await run(on);
-    assert.deepEqual(errors, []);
+    if (!breaks) assert.deepEqual(errors, []);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(wide <= 0, `${wide}px too wide`);
     console.log(`ok   ${name}`);
@@ -288,6 +290,16 @@ for (const width of [390, 1366]) {
     assert.match(await on.text(), /You're going to[\s\S]*Test Clinic/);
   }, { width });
 }
+
+await check("old and new files mixed during an update: it reloads by itself", async (on) => {
+  await on.go("#visit=ng-nin&for=adult"); await wait(1500);
+  assert.match(await on.text(), /08000616462/);
+}, { swap: 1, breaks: true });
+
+await check("a real fault shows the message and doesn't reload for ever", async (on) => {
+  await on.go("#visit=ng-nin&for=adult"); await wait(1500);
+  assert.match(await on.text(), /This page broke/);
+}, { swap: 99, breaks: true });
 
 const ASK_CLINIC = CALL("marigold_clinic", { request: "Blood test on 2027-01-15: open, hours, what to bring, price?" });
 await check("the made-up clinic answers from its own site, only after a yes", async (on) => {

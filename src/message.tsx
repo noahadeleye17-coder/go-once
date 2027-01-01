@@ -26,11 +26,24 @@ export function ClosedDoor() {
   );
 }
 
+/**
+ * A page opened while a new version is going live can mix old and new files, and a reload fixes that.
+ * Reload by ourselves once. If it breaks again within a minute, the fault is real, so show the message.
+ */
+function reloadOnce() {
+  try {
+    const last = Number(sessionStorage.getItem("go-once-reloaded"));
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem("go-once-reloaded", String(Date.now()));
+    location.reload();
+  } catch { /* With no storage we can't count reloads, so don't risk a loop. */ }
+}
+
 /** If part of the page breaks, say so and offer a way back, in place of a blank screen. */
 export class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
-  componentDidCatch(error: unknown) { console.error("The page broke", error); }
+  componentDidCatch(error: unknown) { console.error("The page broke", error); reloadOnce(); }
   render() {
     if (!this.state.broken) return this.props.children;
     return (
