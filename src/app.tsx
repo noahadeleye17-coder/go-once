@@ -107,7 +107,7 @@ function Home({ trip }: { trip: TripApi }) {
         <div className="wrap grid items-end gap-8 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-12">
           <div className="pb-4 md:pb-16">
             <h1 tabIndex={-1} className="font-display outline-none text-[clamp(2.9rem,7.5vw,5.6rem)] font-extrabold leading-[0.95] tracking-tight">Don't get sent back home.</h1>
-            <p className="mt-5 max-w-[38ch] text-xl">See what the clinic, office or embassy will ask for before you leave the house.</p>
+            <p className="mt-5 max-w-[38ch] text-xl">See what the clinic, office or embassy will ask for, who to call and when it's open, before you leave the house.</p>
             <Button className="mt-7 h-14 rounded-full px-8 text-lg" onClick={() => glideTo(list.current)}>Where are you going?</Button>
           </div>
           <Sample trip={trip} />

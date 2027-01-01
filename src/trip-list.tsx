@@ -2,6 +2,7 @@ import { ArrowLeft, Printer, RotateCcw, Send, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Office } from "./office";
 import { Reports } from "./reports";
 import { visitHash } from "./route";
 import { Walk } from "./street";
@@ -39,6 +40,7 @@ export function TripList({ trip, view, choices }: { trip: TripApi; view: OpenTri
               ))}
             </div>
           )}
+          <Office key={`${view.id}|${view.variant?.id}`} trip={trip} view={view} link={link} />
           {view.disagreements.map((entry) => (
             <section key={entry.topic} className="mt-7 rounded-3xl bg-[#ffd9d2] p-6">
               <h2 className="font-display text-2xl font-bold">Public pages disagree: {entry.topic[0].toLowerCase() + entry.topic.slice(1)}</h2>

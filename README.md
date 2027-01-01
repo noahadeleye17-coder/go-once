@@ -4,6 +4,12 @@ Know what a clinic, office or embassy will ask for before you leave the house.
 
 You pick a visit, such as seeing a doctor or a Schengen visa appointment. There are 15 so far, from Canada to Kenya. You get a list of what to do first, what to bring and what it costs. Each line links to the page it came from and says if that page is official. When public pages give different answers, you see all of them.
 
+Each list also covers the rest of the trip:
+
+- **Who to call:** the office's phone, WhatsApp and email, each with the page it came from, and if the line is open now.
+- **Which day:** pick one and it warns you about weekends, public holidays and days the office is shut. It can put a reminder in your calendar for the evening before.
+- **Where:** type your town to find the nearest office, its hours, its phone and directions. Pick one and it goes into the list you print or send.
+
 ## Run it
 
 Needs Node.js 22 or newer.
@@ -24,9 +30,10 @@ Any static host can serve the lists. The free chat needs Vercel. The host must s
 ## How it works
 
 - `public/core/` holds the lists, the page reader and the checklist rules. The page and the agents use the same code.
+- `public/core/offices.js` holds the contacts. `public/core/days.js` holds public holidays for seven countries up to early January 2028 and works out opening hours. Code does this, not the AI.
 - `public/go_once.hocon` describes two agents. `trip_guide` talks to you. `page_checker` reads public pages and can't change your ticks or open another list.
 - A sentence from a page is only added if the code finds the same words on that page. The AI can't add a quote it made up.
-- Nothing is looked up until you allow it on the page.
+- The assistant looks nothing up until you allow it on the page. "Find one near you" searches the map when you press the button.
 - Every list has its own link, such as `#visit=ng-nin&for=child`, so you can send one to someone. What you tick is saved on your device only.
 - Other agentic sites can call `go_once` and read the lists. They never see what you ticked.
 - The chat is free for visitors. `api/v1/chat/completions.js` passes its calls to Gemini with the site's key, which never reaches the browser. `server/chat.js` only answers this site's own agents and sets a limit per minute, per visitor and per day. Visitors can also use their own key.
@@ -54,12 +61,15 @@ npm run agents
 
 ## Limits
 
+- Several offices don't publish their opening hours. The list says so and gives the number to call.
+- Eid holidays aren't in the holiday list, because they are announced close to the day.
 - It can't read pages that need a login, and it doesn't search social media by itself. You can paste a post instead.
 - It doesn't know if a real office has network or staff today. No real office answers for itself yet; the one that does is made up.
 - Lists were checked on 1 January 2027. Each one shows its date, because offices change their rules.
 
 ## Credits
 
+- Public holidays: [Nager.Date](https://date.nager.at)
 - Interface: [ObsidianUI](https://www.obsidianui.dev) (MIT)
 - Agent runtime: Open Agentic Web, see `public/runtime/LICENSE.txt`
 - Page text: [Jina Reader](https://jina.ai/reader). Places: © OpenStreetMap contributors

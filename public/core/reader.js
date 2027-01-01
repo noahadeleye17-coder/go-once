@@ -1,6 +1,8 @@
 // Reads public pages and pasted posts, and keeps only exact sentences from them.
 // Plain code picks the sentences. No AI writes or rewords a finding.
 
+import { nowIn, openNow } from "./days.js";
+
 const READER = "https://r.jina.ai/";
 const MAP = "https://nominatim.openstreetmap.org/search";
 
@@ -95,11 +97,11 @@ export async function readPage(input, { fetcher = globalThis.fetch } = {}) {
   return { ok: true, url: checked.url, host: checked.host, readAt: new Date().toISOString(), text, findings };
 }
 
-/** Look a place up on OpenStreetMap: address, and hours, phone and website if listed. */
-export async function findPlaces(query, { fetcher = globalThis.fetch } = {}) {
+/** Look a place up on OpenStreetMap: address, and hours, phone and website if listed. country: a two-letter code to stay inside. */
+export async function findPlaces(query, { fetcher = globalThis.fetch, country, now = nowIn() } = {}) {
   const words = query.trim().slice(0, 120);
   if (words.length < 3) return { ok: false, reason: "Type the name of the place and the town." };
-  const url = `${MAP}?${new URLSearchParams({ q: words, format: "jsonv2", extratags: "1", limit: "4" })}`;
+  const url = `${MAP}?${new URLSearchParams({ q: words, format: "jsonv2", extratags: "1", limit: "5", ...(country ? { countrycodes: country.toLowerCase() } : {}) })}`;
   let rows;
   try {
     const response = await fetcher(url, { signal: AbortSignal.timeout(15000) });
@@ -109,15 +111,20 @@ export async function findPlaces(query, { fetcher = globalThis.fetch } = {}) {
     return { ok: false, reason: "The map could not be reached just now. Try again in a minute." };
   }
   const tag = (row, ...names) => names.map((name) => row.extratags?.[name]).find(Boolean) ?? null;
+  // Anyone can edit the map, so a link must be a real web link before the page shows it.
+  const site = (value) => (/^https?:\/\//i.test(value ?? "") ? value : null);
   return {
     ok: true,
     places: rows.map((row) => ({
       name: row.name || row.display_name.split(",")[0],
       address: row.display_name,
       hours: tag(row, "opening_hours"),
+      // By this device's clock, so it is right for a place near the visitor.
+      openNow: openNow(tag(row, "opening_hours"), now)?.words ?? null,
       phone: tag(row, "phone", "contact:phone"),
-      website: tag(row, "website", "contact:website"),
+      website: site(tag(row, "website", "contact:website")),
       map: `https://www.openstreetmap.org/${row.osm_type}/${row.osm_id}`,
+      directions: row.lat && row.lon ? `https://www.google.com/maps/dir/?api=1&destination=${row.lat},${row.lon}` : null,
     })),
   };
 }

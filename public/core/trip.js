@@ -2,11 +2,13 @@
 // so they follow the same rules.
 import { VISITS, findVisits, requirements } from "./visits.js";
 import { describeReports, loadReports, sendReport } from "./reports.js";
+import { addDays, checkDay, isDate, nowIn, openNow } from "./days.js";
 import { checkUrl, findPlaces, pickFindings, quoteIsIn, readPage } from "./reader.js";
 
 const KEY = "go-once-trips";
 const slot = (visitId, variantId) => `${visitId}|${variantId ?? ""}`;
-const EMPTY = { ticked: [], findings: [] };
+const EMPTY = { ticked: [], findings: [], day: null, place: null };
+const isLink = (value) => typeof value === "string" && /^https?:\/\//i.test(value);
 
 /** Keep only what has the right shape. A half-written or old store must never break the page. */
 function cleanSaved(value) {
@@ -16,6 +18,8 @@ function cleanSaved(value) {
     if (!requirements(visitId, variantId) || !entry || typeof entry !== "object") continue;
     saved[key] = {
       ticked: Array.isArray(entry.ticked) ? entry.ticked.filter((id) => typeof id === "string") : [],
+      day: isDate(entry.day ?? "") ? entry.day : null,
+      place: typeof entry.place?.name === "string" && isLink(entry.place.map) && [entry.place.website, entry.place.directions].every((link) => !link || isLink(link)) ? entry.place : null,
       findings: Array.isArray(entry.findings) ? entry.findings.filter((found) => typeof found?.quote === "string" && typeof found?.url === "string") : [],
     };
   }
@@ -27,6 +31,7 @@ export class Trip extends EventTarget {
     super();
     this.storage = storage;
     this.fetcher = fetcher;
+    this.pause = 1100;
     this.texts = new Map();
     this.totals = null;
     this.state = { visitId: null, variantId: null, saved: {}, lookups: false };
@@ -96,9 +101,53 @@ export class Trip extends EventTarget {
       open: true, ...list, items,
       needed: needed.length, left: left.length, leftLabels: left.map((item) => item.label),
       findings: findings.map((entry) => ({ ...entry })),
+      contact: contactNow(list.contact),
+      ...this.going(list),
       reports: describeReports(this.totals, list.id, list.variant?.id),
       lookupsAllowed: this.state.lookups,
     };
+  }
+
+  /** The day and the office the visitor chose, and what we can say about that day. */
+  going(list) {
+    const { place } = this.progress;
+    const today = nowIn(list.contact?.zone).date;
+    // A day that has passed is no use any more.
+    const day = this.progress.day >= today ? this.progress.day : null;
+    // The chosen office's own hours beat the general ones.
+    const hours = place ? place.hours : list.contact?.hours?.text;
+    return { today, day: day ? checkDay(day, { country: list.contact?.country, hours, today }) : null, place: place && { ...place, openNow: openNow(place.hours, nowIn())?.words ?? null } };
+  }
+
+  /** Choose the day, as a date or a word such as tomorrow. Null clears it. */
+  setDay(words) {
+    const trip = this.read();
+    if (!trip.open) return { ok: false, reason: "Open a visit first." };
+    if (words === null) { this.save({ day: null }); return { ok: true }; }
+    const checked = checkDay(words, { country: trip.contact?.country, hours: trip.place ? trip.place.hours : trip.contact?.hours?.text, today: trip.today });
+    if (checked.ok) this.save({ day: checked.date });
+    return checked;
+  }
+
+  /** Remember which office they are going to. Null clears it. */
+  setPlace(place) { this.save({ place }); }
+
+  /**
+   * Find this visit's offices near a town. The visitor pressed a button that says where the search goes,
+   * so it needs no other permission. The map knows some offices by another name, so a second name may be tried.
+   */
+  async findNear(town) {
+    const { contact } = this.read();
+    if (!contact) return { ok: false, reason: "Open a visit first." };
+    if (town.trim().length < 2) return { ok: false, reason: "Type your town or area." };
+    let found;
+    for (const [at, name] of contact.map.entries()) {
+      // The map's rule: no more than one search a second.
+      if (at) await new Promise((done) => setTimeout(done, this.pause));
+      found = await findPlaces(`${name} ${town}${contact.near ? ` ${contact.near}` : ""}`, { fetcher: this.fetcher, country: contact.country });
+      if (!found.ok || found.places.length) break;
+    }
+    return found;
   }
 
   /** What other visitors said happened. The lists work without it. */
@@ -159,6 +208,9 @@ export class Trip extends EventTarget {
 
   drop(index) { this.save({ findings: this.progress.findings.filter((_, at) => at !== index) }); }
 
+  /** A calendar file for the chosen day, with the list inside. */
+  calendar(link = "") { return calendarFile(this.read(), this.asMessage(link)); }
+
   /** The list as a plain message to send on WhatsApp or print. */
   asMessage(link = "") {
     const trip = this.read();
@@ -168,13 +220,41 @@ export class Trip extends EventTarget {
       return rows.length ? [`*${title}*`, ...rows.map((item) => `${item.ready ? "✅" : "▫️"} ${item.label}${item.optional ? " (optional)" : ""}`), ""] : [];
     };
     return [
-      `${trip.title} (${trip.office})${trip.variant ? `: ${trip.variant.label}` : ""}`, "",
+      `${trip.title} (${trip.office})${trip.variant ? `: ${trip.variant.label}` : ""}`,
+      ...(trip.day ? [`📅 ${trip.day.weekday} ${trip.day.date}. ${trip.day.words}`] : []),
+      ...(trip.place ? [`📍 ${trip.place.name}, ${trip.place.address}`, trip.place.directions ?? trip.place.map] : []),
+      ...trip.contact.contacts.slice(0, 2).map((entry) => `📞 ${entry.label ?? entry.value}: ${entry.value}`), "",
       ...block("Before you leave", "before"), ...block("Bring", "bring"), ...block("Money", "pay"), ...block("Good to know", "know"),
       ...trip.disagreements.map((entry) => `⚠️ Pages disagree on: ${entry.topic}. ${entry.advice}`),
       ...trip.unknowns.map((entry) => `❓ ${entry}`),
       ...(link ? ["", link] : []),
     ].join("\n").trim();
   }
+}
+
+/** Adds "open now" to each phone line that has hours. */
+function contactNow(contact) {
+  if (!contact) return null;
+  const now = nowIn(contact.zone);
+  return { ...contact, contacts: contact.contacts.map((entry) => ({ ...entry, openNow: openNow(entry.hours, now) })) };
+}
+
+/** A calendar entry for the whole day, with a reminder at 6 in the evening the day before. */
+function calendarFile(trip, message) {
+  const clean = (text) => text.replace(/[\\;,]/g, (sign) => `\\${sign}`).replace(/\n/g, "\\n");
+  const date = trip.day.date.replaceAll("-", "");
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Go Once//EN", "BEGIN:VEVENT",
+    `UID:${trip.id}-${date}@go-once`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`,
+    `DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${addDays(trip.day.date, 1).replaceAll("-", "")}`,
+    `SUMMARY:${clean(`${trip.title}: ${trip.place?.name ?? trip.office}`)}`, `DESCRIPTION:${clean(message)}`,
+    ...(trip.place ? [`LOCATION:${clean(trip.place.address)}`] : []),
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${clean(`Tomorrow: ${trip.title}. Check your bag.`)}`, "TRIGGER:-PT6H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ];
+  // Calendar files allow 75 bytes a line. Longer ones carry on after a space.
+  const fold = (line) => { const out = []; let part = ""; for (const sign of line) { if (new TextEncoder().encode(part + sign).length > 73) { out.push(part); part = " "; } part += sign; } return [...out, part].join("\r\n"); };
+  return lines.map(fold).join("\r\n") + "\r\n";
 }
 
 const isNeeded = (item) => !item.optional && item.kind !== "know";

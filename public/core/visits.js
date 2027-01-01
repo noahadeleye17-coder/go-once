@@ -2,6 +2,8 @@
 // Nothing here is a guess: where pages disagree, the visit lists each claim.
 // kind: "before" do it at home, "bring" put it in your bag, "pay" money, "know" good to know.
 
+import { officeFor } from "./offices.js";
+
 export const VISITS = [
   {
     id: "doctor", group: "health", title: "See a doctor", office: "Doctor's surgery or clinic", country: "Anywhere",
@@ -386,6 +388,7 @@ export function requirements(visitId, variantId) {
       advice: entry.advice,
       claims: entry.claims.map((claim) => ({ value: claim.value, source: { ...source(claim.source) } })),
     })),
+    contact: officeFor(visit.id),
     unknowns: visit.unknowns.filter(applies).map((entry) => entry.text ?? entry),
     checked: visit.sources.map((entry) => entry.checked).sort()[0],
   };

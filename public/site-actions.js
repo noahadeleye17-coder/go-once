@@ -2,6 +2,7 @@
 // Each one calls the same Trip object the page's buttons use.
 import { trip } from "./core/trip.js";
 import { describeReports } from "./core/reports.js";
+import { checkDay, nowIn } from "./core/days.js";
 import { VISITS, requirements } from "./core/visits.js";
 
 const object = (properties = {}, required = []) => ({ type: "object", additionalProperties: false, properties, required });
@@ -17,7 +18,7 @@ const ACTIONS = [
   },
   {
     name: "get_trip",
-    description: "Read the list open on the page: what to do before leaving, bring, pay and know, each with its source, what is ready, what is left, where pages disagree, what is not confirmed, kept findings, and reports: what visitors said happened when they went. Call it before answering about the list.",
+    description: "Read the list open on the page: what to do before leaving, bring, pay and know, each with its source, what is ready, what is left, where pages disagree, what is not confirmed, contact: phone lines, email, hours and the official list of offices, day: the day they are going and if the office may be closed, place: the office they chose, kept findings, and reports: what visitors said happened when they went. Call it before answering about the list.",
     effect: "read",
     inputSchema: object(),
     execute: () => trip.read(),
@@ -40,8 +41,28 @@ const ACTIONS = [
     execute: ({ itemId, ready }) => trip.tick(itemId, ready),
   },
   {
+    name: "set_day",
+    description: "Set the day the visitor is going on the open list. Returns if it is a weekend, a public holiday or a day the office's hours cover.",
+    effect: "write",
+    inputSchema: object({ day: text("The visitor's own word: today, tomorrow, a weekday such as monday, or a date such as 2027-01-15. The site works out the date.", 10) }, ["day"]),
+    execute: ({ day }) => trip.setDay(day),
+  },
+  {
+    name: "check_day",
+    description: "Check one day for a visit without changing the page: weekend, public holiday or covered by the office's hours.",
+    effect: "read",
+    inputSchema: object({
+      visitId: { type: "string", enum: VISITS.map((visit) => visit.id), description: "An id from website_find_visit." },
+      day: text("today, tomorrow, a weekday such as monday, or a date such as 2027-01-15.", 10),
+    }, ["visitId", "day"]),
+    execute: ({ visitId, day }) => {
+      const { contact } = requirements(visitId);
+      return checkDay(day, { country: contact.country, hours: contact.hours?.text, today: nowIn(contact.zone).date });
+    },
+  },
+  {
     name: "get_requirements",
-    description: "Read one visit's published list without opening it on the page. Use it when another site asks, or to compare two visits.",
+    description: "Read one visit's published list and who to contact, without opening it on the page. Use it when another site asks, or to compare two visits.",
     effect: "read",
     inputSchema: object({
       visitId: { type: "string", enum: VISITS.map((visit) => visit.id), description: "An id from website_find_visit." },
@@ -54,7 +75,7 @@ const ACTIONS = [
   },
   {
     name: "find_place",
-    description: "Look up a real office, bank or clinic on OpenStreetMap. Returns addresses, and opening hours, phone and website only where the map has them. Needs the visitor's permission on the page.",
+    description: "Look up a real office, bank or clinic on OpenStreetMap. Returns addresses, directions, and opening hours, openNow, phone and website only where the map has them. Needs the visitor's permission on the page.",
     effect: "read",
     inputSchema: object({ query: text("The place and town, such as NIMC Akure.", 120) }, ["query"]),
     execute: ({ query }) => trip.findPlaces(query),

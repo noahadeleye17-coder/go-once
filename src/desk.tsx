@@ -12,7 +12,7 @@ type Site = { start(on: { work(work: Work): void }): Promise<void>; ask(question
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const IDLE: Work = { guide: "", checker: "" };
 const ANYWHERE = ["I'm seeing a new doctor tomorrow. What should I bring?", "I have a Schengen visa appointment next week.", "I've never had a driver's licence. How do I get one in Nigeria?", "Is Marigold Clinic doing blood tests tomorrow?"];
-const ON_A_LIST = ["What should I sort out first?", "What's left on my list?", "How sure are you about the cost?"];
+const ON_A_LIST = ["What should I sort out first?", "What's left on my list?", "Can I go tomorrow?", "How sure are you about the cost?"];
 
 export function Desk({ trip, view }: { trip: TripApi; view: TripView }) {
   const [stage, setStage] = useState<Stage>("loading");

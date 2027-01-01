@@ -107,8 +107,9 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
                 <li key={place.map} className="py-3">
                   <p className="font-semibold">{place.name}</p>
                   <p className="text-sm text-muted-foreground">{place.address}</p>
-                  <p className="text-sm">{place.hours ? `Hours on the map: ${place.hours}` : "The map has no opening hours."}</p>
+                  <p className="text-sm">{place.openNow && <strong>{place.openNow}. </strong>}{place.hours ? `Hours on the map: ${place.hours}` : "The map has no opening hours."}</p>
                   <p className="flex flex-wrap gap-x-4 text-sm font-semibold text-primary">
+                    {place.directions && <a className="py-1 underline" href={place.directions} target="_blank" rel="noreferrer">Directions</a>}
                     <a className="py-1 underline" href={place.map} target="_blank" rel="noreferrer">Map</a>
                     {place.phone && <a className="py-1 underline" href={`tel:${place.phone}`}>Call {place.phone}</a>}
                     {place.website && <button type="button" className="cursor-pointer py-1 underline" onClick={() => { setTab("page"); setUrl(place.website!); readUrl(place.website!); }}>Read its website</button>}

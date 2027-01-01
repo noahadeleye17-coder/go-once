@@ -7,6 +7,8 @@ const STEPS = {
   website_get_trip: "Reading your list",
   website_open_visit: "Opening your list",
   website_set_ready: "Ticking it off",
+  website_set_day: "Checking that day",
+  website_check_day: "Checking that day",
   website_get_requirements: "Reading the list",
   website_find_place: "Looking on the map",
   website_read_public_page: "Reading the page",

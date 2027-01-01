@@ -8,7 +8,7 @@ import puppeteer from "puppeteer-core";
 const SITE = process.argv[2] ?? "http://127.0.0.1:8080/";
 const SHOTS = process.argv[3];
 const PAGE = "### Renewal\nApplicants must bring the original receipt.\nThe fee is $20 for five years.";
-const PLACE = [{ name: "Test Clinic", display_name: "Test Clinic, Nairobi", osm_type: "node", osm_id: 1, extratags: { opening_hours: "Mo-Fr 08:00-16:00", website: "https://clinic.example.org" } }];
+const PLACE = [{ name: "Test Clinic", display_name: "Test Clinic, Nairobi", osm_type: "node", osm_id: 1, lat: "6.6", lon: "3.3", extratags: { opening_hours: "Mo-Fr 08:00-16:00", website: "https://clinic.example.org" } }];
 const SSE = (delta) => `data: ${JSON.stringify({ model: "test", choices: [{ delta, finish_reason: delta.tool_calls ? "tool_calls" : "stop" }] })}\n\ndata: [DONE]\n\n`;
 const CALL = (name, args) => SSE({ tool_calls: [{ index: 0, id: `c-${name}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
 const CLINIC = "https://marigold-clinic-demo.vercel.app/";
@@ -268,6 +268,26 @@ await check("the assistant can open one list after another in the same chat", as
   assert.equal(await on.page.$eval("h1", (title) => title.textContent), "Get a NIN");
   assert.match(await on.text(), /Third answer/);
 }, { model: [CALL("website_open_visit", { visitId: "schengen" }), SSE({ content: "First answer" }), CALL("website_open_visit", { visitId: "doctor" }), SSE({ content: "Second answer" }), CALL("website_open_visit", { visitId: "ng-nin" }), SSE({ content: "Third answer" })] });
+
+for (const width of [390, 1366]) {
+  await check(`the day, the numbers to call and the nearest office (${width}px)`, async (on) => {
+    await on.go("#visit=ng-nin&for=adult");
+    assert.match(await on.text(), /08000616462[\s\S]*Chat on WhatsApp/);
+    assert.equal(await on.page.$eval('#office a[aria-label^="Call"]', (link) => link.getAttribute("href")), "tel:08000616462");
+    await on.click("Tomorrow", "#office");
+    assert.match(await on.text(), /(normal|It's a|public holiday)[\s\S]*Remind me the evening before/);
+    await on.page.type("#town", "Ikeja");
+    await on.click("Find", "#office"); await wait(600);
+    assert.match(await on.text(), /Test Clinic[\s\S]*(Open now|Closed now)/);
+    await (await on.page.$("#office")).screenshot(SHOTS ? { path: `${SHOTS}/office-found-${width}.png` } : {});
+    await on.click("I'm going here", "#office");
+    assert.match(await on.text(), /You're going to[\s\S]*Test Clinic/);
+    await on.shot(`office-${width}`, true);
+    await on.go("#visit=ng-nin&for=adult");
+    await on.page.reload({ waitUntil: "networkidle0" });
+    assert.match(await on.text(), /You're going to[\s\S]*Test Clinic/);
+  }, { width });
+}
 
 const ASK_CLINIC = CALL("marigold_clinic", { request: "Blood test on 2027-01-15: open, hours, what to bring, price?" });
 await check("the made-up clinic answers from its own site, only after a yes", async (on) => {

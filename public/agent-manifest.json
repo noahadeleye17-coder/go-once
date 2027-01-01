@@ -5,7 +5,7 @@
       "name": "go_once",
       "front_man": "trip_guide",
       "hocon": "./go_once.network.json",
-      "description": "Find out what an office will ask for before you leave the house: what to bring, what it costs, and where public pages disagree.",
+      "description": "Find out what an office will ask for before you leave the house: what to bring, what it costs, who to call, when it's open, and where public pages disagree.",
       "tags": [
         "agentified-website"
       ],
@@ -13,6 +13,7 @@
         "I'm seeing a new doctor tomorrow. What should I bring?",
         "I have a Schengen visa appointment next week. What do they ask for?",
         "I have my passport and my photo. What's left?",
+        "Who do I call about my NIN, and is Friday a holiday?",
         "How much is a driver's licence renewal in Nigeria, and how sure are you?",
         "Is Marigold Clinic doing blood tests tomorrow?",
         "Can you book the appointment and pay for me?"
@@ -78,6 +79,8 @@
       "get_trip",
       "open_visit",
       "set_ready",
+      "set_day",
+      "check_day",
       "get_requirements",
       "find_place",
       "read_public_page",
