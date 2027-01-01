@@ -251,6 +251,16 @@ for (const width of [390, 1366]) {
   }, { width });
 }
 
+await check("the assistant can open one list after another in the same chat", async (on) => {
+  await on.go();
+  await on.click("Schengen visa appointment next week", "#assistant"); await wait(1800);
+  await on.click("sort out first", "#assistant"); await wait(1800);
+  assert.equal(await on.page.$eval("h1", (title) => title.textContent), "See a doctor");
+  await on.click("What's left on my list", "#assistant"); await wait(1800);
+  assert.equal(await on.page.$eval("h1", (title) => title.textContent), "Get a NIN");
+  assert.match(await on.text(), /Third answer/);
+}, { model: [CALL("website_open_visit", { visitId: "schengen" }), SSE({ content: "First answer" }), CALL("website_open_visit", { visitId: "doctor" }), SSE({ content: "Second answer" }), CALL("website_open_visit", { visitId: "ng-nin" }), SSE({ content: "Third answer" })] });
+
 await check("when the free questions are used up, the chat says so", async (on) => {
   await on.go();
   await on.click("new doctor tomorrow", "#assistant");

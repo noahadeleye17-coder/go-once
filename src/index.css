@@ -75,7 +75,7 @@ html[data-state="failed"] #assistant { display: none; }
 .awning { --stripes: 7; position: relative; z-index: 1; height: 44px; margin-inline: -10px; filter: drop-shadow(0 4px 0 rgb(20 32 58 / 0.18)); pointer-events: none; }
 .awning::before { content: ""; position: absolute; inset: 0; border-radius: 14px 14px 0 0;
   background: repeating-linear-gradient(90deg, var(--primary) 0 calc(100% / var(--stripes)), #fff 0 calc(200% / var(--stripes)));
-  mask: linear-gradient(#000 0 0) top / 100% 22.5px no-repeat, radial-gradient(50% 100% at 50% 0, #000 97%, #0000) 0 22px / calc(100% / var(--stripes)) 22px repeat-x; }
+  mask: linear-gradient(#000 0 0) top / 100% 24px no-repeat, radial-gradient(50% 100% at 50% 0, #000 97%, #0000) 0 22px / calc(100% / var(--stripes)) 22px repeat-x; }
 @media (min-width: 640px) { .awning { --stripes: 13; } }
 .desk-window [data-ns-slot="chat"] { height: 600px; margin-top: -24px; overflow: hidden; background: #fff; }
 .ledge { position: relative; display: flex; align-items: center; min-height: 64px; margin-inline: -10px; padding: 4px 24px; border-radius: 0 0 20px 20px; background: var(--ink); color: #fff; }

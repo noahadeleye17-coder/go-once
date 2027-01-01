@@ -54,7 +54,8 @@ export function App({ trip, unknownVisit, choices }: { trip: TripApi; unknownVis
     if (first.current) { first.current = false; return; }
     if (openId) setLost(false);
     // The assistant opened it: stay with the chat. The ledge under it links to the list.
-    if (document.querySelector('#agent-app [data-turn-active="true"]')) return document.querySelector(".desk-window")!.scrollIntoView({ block: "center" });
+    // Newer browsers return a promise from scrollIntoView, and React breaks if an effect returns one.
+    if (document.querySelector('#agent-app [data-turn-active="true"]')) { document.querySelector(".desk-window")?.scrollIntoView({ block: "center" }); return; }
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [openId]);
