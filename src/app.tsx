@@ -9,7 +9,7 @@ import { Message } from "./message";
 import { applyHash, writeHash } from "./route";
 import { Street } from "./street";
 import { TripList } from "./trip-list";
-import type { Group, TripApi, Unfinished, Visit } from "./types";
+import type { Choices, Group, TripApi, Unfinished, Visit } from "./types";
 
 const GROUPS: { id: Group; name: string; tone: string }[] = [
   { id: "health", name: "Health", tone: "bg-[#ffd9d2]" },
@@ -31,7 +31,7 @@ function useTrip(trip: TripApi) {
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glideTo = (element: Element | null) => element?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
 
-export function App({ trip, unknownVisit }: { trip: TripApi; unknownVisit: boolean }) {
+export function App({ trip, unknownVisit, choices }: { trip: TripApi; unknownVisit: boolean; choices: Choices }) {
   const view = useTrip(trip);
   const [lost, setLost] = useState(unknownVisit);
   const openId = view.open ? view.id : "";
@@ -70,7 +70,7 @@ export function App({ trip, unknownVisit }: { trip: TripApi; unknownVisit: boole
         </div>
       </nav>
       <main>
-        {view.open ? <div className="wrap pt-4"><TripList trip={trip} view={view} /></div>
+        {view.open ? <div className="wrap pt-4"><TripList trip={trip} view={view} choices={choices} /></div>
           : lost ? (
             <div className="wrap">
               <Message title="We don't have that list." actions={<Button className="h-13 rounded-full px-7 text-base" onClick={() => { history.replaceState(null, "", location.pathname); setLost(false); }}>See all visits</Button>}>

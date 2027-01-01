@@ -30,9 +30,10 @@ Any static host can serve the lists. The free chat needs Vercel. The host must s
 - Every list has its own link, such as `#visit=ng-nin&for=child`, so you can send one to someone. What you tick is saved on your device only.
 - Other agentic sites can call `go_once` and read the lists. They never see what you ticked.
 - The chat is free for visitors. `api/v1/chat/completions.js` passes its calls to Gemini with the site's key, which never reaches the browser. `server/chat.js` only answers this site's own agents and sets a limit per minute, per visitor and per day. Visitors can also use their own key.
+- `api/v1/reports.js` takes in "What really happened" reports. People only tap fixed choices, so there is no text to moderate and nothing that can trick an agent. It saves the month and the choices, never who sent them, in one private file (`reports.json`) in Vercel Blob. Anyone can read the counts.
 - The lists work without AI.
 
-To run your own copy, set `GEMINI_API_KEY` in Vercel, then put your address in `llm_router.base_url` in `public/agent-manifest.json` and in `api/v1/chat/completions.js`.
+To run your own copy, set `GEMINI_API_KEY` in Vercel and connect a private Blob store. Then put your address in `llm_router.base_url` in `public/agent-manifest.json` and in the two files in `api/v1/`.
 
 After changing `go_once.hocon` or `agent-manifest.json`, rebuild the agent files. This expects the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) repository next to this folder.
 

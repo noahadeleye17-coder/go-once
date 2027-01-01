@@ -1,6 +1,6 @@
 // Passes the chat's model calls to Gemini with the site's key, so visitors need no key.
 // The address is public, so this only answers Go Once's own agents, within daily limits.
-import { createHash } from "node:crypto";
+import { visitorCode } from "./visitor.js";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 // Each model has its own free allowance. When one is used up or busy, the next one answers.
@@ -45,9 +45,7 @@ export function makeChat({ key, origin, network, counter, fetcher = fetch, now =
   async function overLimit(request) {
     const time = now().toISOString();
     const day = time.slice(0, 10);
-    // The address is only kept as a scrambled code that changes every day.
-    const address = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown";
-    const visitor = createHash("sha256").update(`${key}|${day}|${address}`).digest("hex").slice(0, 24);
+    const visitor = visitorCode(request, key, day);
     if (await counter(`minute:${visitor}:${time.slice(0, 16)}`, 120) > LIMITS.perMinute) return SAY.slowDown;
     if (await counter(`visitor:${visitor}`, 86_400) > LIMITS.perVisitor) return SAY.visitorDone;
     if (await counter(`site:${day}`, 86_400) > LIMITS.perSite) return SAY.siteDone;

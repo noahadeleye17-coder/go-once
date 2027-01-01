@@ -125,7 +125,7 @@ test("the map shows hours only when it has them", async () => {
 
 test("the WhatsApp message carries the warning and the list", () => {
   const trip = new Trip();
-  trip.open("ng-licence");
+  trip.open("ng-licence", "renew");
   const message = trip.asMessage();
   assert.match(message, /Your old licence/);
   assert.match(message, /Pages disagree on: The fee/);

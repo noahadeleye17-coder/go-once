@@ -10,6 +10,10 @@ export type Unfinished = { visitId: string; variantId: string | null; title: str
 export type Failed = { ok: false; reason: string };
 export type PageRead = { ok: true; url: string; host: string; findings: Finding[] };
 
+export type Said = { label: string; people: number };
+export type Reported = { people: number; sentBack: number; latest: string; askedFor: Said[]; trouble: Said[]; note: string };
+export type Choices = { OUTCOMES: Record<string, string>; ASKED: Record<string, string>; TROUBLE: Record<string, string> };
+
 export type OpenTrip = Visit & {
   open: true;
   variant: { id: string; label: string } | null;
@@ -21,6 +25,7 @@ export type OpenTrip = Visit & {
   needed: number;
   left: number;
   findings: Kept[];
+  reports: Reported | null;
   lookupsAllowed: boolean;
 };
 export type TripView = OpenTrip | { open: false; visits: Visit[]; lookupsAllowed: boolean };
@@ -31,6 +36,8 @@ export interface TripApi extends EventTarget {
   open(visitId: string, variantId?: string): { ok: boolean };
   unfinished(): Unfinished[];
   reset(): void;
+  loadReports(): Promise<void>;
+  report(outcome: string, codes: string[]): Promise<{ ok: true } | Failed>;
   close(): void;
   tick(itemId: string, ready: boolean): unknown;
   allowLookups(allowed: boolean): void;

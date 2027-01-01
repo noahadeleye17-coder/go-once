@@ -1,6 +1,7 @@
 // The page's own functions, offered to the agents as website_* tools.
 // Each one calls the same Trip object the page's buttons use.
 import { trip } from "./core/trip.js";
+import { describeReports } from "./core/reports.js";
 import { VISITS, requirements } from "./core/visits.js";
 
 const object = (properties = {}, required = []) => ({ type: "object", additionalProperties: false, properties, required });
@@ -16,7 +17,7 @@ const ACTIONS = [
   },
   {
     name: "get_trip",
-    description: "Read the list open on the page: what to do before leaving, bring, pay and know, each with its source, what is ready, what is left, where pages disagree, what is not confirmed, and kept findings. Call it before answering about the list.",
+    description: "Read the list open on the page: what to do before leaving, bring, pay and know, each with its source, what is ready, what is left, where pages disagree, what is not confirmed, kept findings, and reports: what visitors said happened when they went. Call it before answering about the list.",
     effect: "read",
     inputSchema: object(),
     execute: () => trip.read(),
@@ -46,7 +47,10 @@ const ACTIONS = [
       visitId: { type: "string", enum: VISITS.map((visit) => visit.id), description: "An id from website_find_visit." },
       variantId: text("One of the visit's variants, if it has any.", 40),
     }, ["visitId"]),
-    execute: ({ visitId, variantId }) => requirements(visitId, variantId),
+    execute: ({ visitId, variantId }) => {
+      const list = requirements(visitId, variantId);
+      return { ...list, reports: describeReports(trip.totals, visitId, list.variant?.id) };
+    },
   },
   {
     name: "find_place",

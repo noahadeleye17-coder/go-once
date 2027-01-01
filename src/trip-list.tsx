@@ -2,9 +2,10 @@ import { ArrowLeft, Printer, RotateCcw, Send, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Reports } from "./reports";
 import { visitHash } from "./route";
 import { Walk } from "./street";
-import type { Item, Kind, OpenTrip, Source, TripApi } from "./types";
+import type { Choices, Item, Kind, OpenTrip, Source, TripApi } from "./types";
 
 const GROUPS: [Kind, string][] = [["before", "Before you leave"], ["bring", "Put in your bag"], ["pay", "Money"], ["know", "Good to know"]];
 const STAMP = { official: "Official page", news: "News report", guide: "Guide, not official" } as const;
@@ -18,7 +19,7 @@ function SourceLink({ source }: { source: Source }) {
   );
 }
 
-export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
+export function TripList({ trip, view, choices }: { trip: TripApi; view: OpenTrip; choices: Choices }) {
   const ready = view.left === 0;
   const status = ready ? "You're ready to go." : `${view.left} of ${view.needed} still to get ready`;
   const link = typeof location === "undefined" ? "" : location.origin + location.pathname + visitHash(view.id, view.variant?.id);
@@ -93,6 +94,7 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
               <Button asChild className="h-13 rounded-full text-base"><a href={`https://wa.me/?text=${encodeURIComponent(trip.asMessage(link))}`} target="_blank" rel="noreferrer"><Send /> Send on WhatsApp</a></Button>
               <Button className="h-13 rounded-full border-2 border-ink bg-transparent text-base" variant="outline" onClick={() => window.print()}><Printer /> Print</Button>
               {view.items.some((item) => item.ready) && <Button variant="ghost" className="h-11 rounded-full text-base hover:bg-white/50" onClick={() => trip.reset()}><RotateCcw /> Untick everything</Button>}
+              {view.reports && <Button variant="ghost" className="h-11 rounded-full text-base hover:bg-white/50" onClick={() => document.querySelector("#reports")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>{view.reports.people ? `${view.reports.people} told us how it went` : "Been already? Say how it went"}</Button>}
             </div>
           </div>
           {view.unknowns.length > 0 && (
@@ -105,6 +107,7 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
       </div>
       {/* On a phone the summary is far down, so what is left stays in view. */}
       <p aria-hidden className={`no-print sticky bottom-3 z-10 mt-6 rounded-full px-6 py-3.5 text-center font-display text-lg font-bold shadow-lg lg:hidden ${ready ? "bg-[#c9ece5]" : "bg-sun"}`}>{status}</p>
+      <Reports key={`${view.id}|${view.variant?.id}`} trip={trip} view={view} choices={choices} />
     </article>
   );
 }

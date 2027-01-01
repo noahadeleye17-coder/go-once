@@ -23,12 +23,18 @@ async function check(name, run, { width = 390, block, model } = {}) {
   await page.setViewport({ width, height: width < 600 ? 844 : 800 });
   await page.setRequestInterception(true);
   let asked = 0;
+  const sent = [];
   page.on("request", async (request) => {
     const url = request.url();
     const answer = (contentType, body) => request.respond({ status: 200, contentType, body, headers: { "access-control-allow-origin": "*" } });
     if (block?.test(url)) return request.abort();
     if (url.includes("r.jina.ai")) return answer("text/plain", PAGE);
     if (url.includes("nominatim")) return answer("application/json", JSON.stringify(PLACE));
+    if (url.includes("/api/v1/reports")) {
+      if (request.method() === "POST") sent.push(JSON.parse(request.postData()));
+      const totals = request.method() === "POST" ? { "ng-licence|first": { people: 3, sentBack: 2, codes: { copies: 2, network: 1 }, latest: "2027-01" } } : { "ng-licence|first": { people: 2, sentBack: 1, codes: { copies: 1 }, latest: "2027-01" } };
+      return answer("application/json", JSON.stringify({ totals }));
+    }
     if (url.includes("/api/v1/chat/completions")) {
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
       if (request.method() === "OPTIONS") return request.respond({ status: 204, headers: cors });
@@ -39,7 +45,7 @@ async function check(name, run, { width = 390, block, model } = {}) {
     return request.continue();
   });
   const on = {
-    page,
+    page, sent,
     go: (path = "", until = "networkidle0") => page.goto(SITE + path, { waitUntil: until }),
     text: () => page.evaluate(() => document.body.innerText),
     click: async (words, within = "body") => {
@@ -223,6 +229,28 @@ for (const width of [390, 1366]) {
   }, { width, model: CHAT });
 }
 
+for (const width of [390, 1366]) {
+  await check(`first licence, renewal, and a report with only taps (${width}px)`, async (on) => {
+    await on.go();
+    await on.click("Get or renew a driver", "main li");
+    assert.match(await on.text(), /Finish training at an accredited driving school/);
+    await on.shot(`licence-first-${width}`, true);
+    await on.click("Renewal");
+    assert.match(await on.text(), /Your old licence/);
+    assert.match(await on.text(), /Nobody has told us yet/);
+    await on.click("My first licence");
+    assert.match(await on.text(), /2 people told us how it went/);
+    await on.click("Sent back", "#reports"); await on.click("Photocopies", "#reports"); await on.click("network was down", "#reports");
+    await (await on.page.$("#reports")).screenshot(SHOTS ? { path: `${SHOTS}/reports-form-${width}.png` } : {});
+    const spill = await on.page.$eval("#reports", (box) => Math.max(...[...box.querySelectorAll("button")].map((button) => button.getBoundingClientRect().right)) - box.getBoundingClientRect().right);
+    assert.ok(spill < 0, `a button sticks out by ${spill}px`);
+    await on.click("Send my report");
+    assert.deepEqual(on.sent, [{ visitId: "ng-licence", variantId: "first", outcome: "back", codes: ["copies", "network"] }]);
+    assert.match(await on.text(), /3 people told us how it went[\s\S]*Thank you/);
+    await (await on.page.$("#reports")).screenshot(SHOTS ? { path: `${SHOTS}/reports-${width}.png` } : {});
+  }, { width });
+}
+
 await check("when the free questions are used up, the chat says so", async (on) => {
   await on.go();
   await on.click("new doctor tomorrow", "#assistant");
@@ -233,7 +261,7 @@ await check("when the free questions are used up, the chat says so", async (on) 
 await check("laptop: home and a list", async (on) => {
   await on.go();
   await on.shot("laptop-home", true);
-  await on.click("Renew a driver", "main li");
+  await on.click("Get or renew a driver", "main li");
   await on.shot("laptop-list", true);
 }, { width: 1366 });
 

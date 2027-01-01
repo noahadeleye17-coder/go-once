@@ -4,7 +4,7 @@ import { ClosedDoor, Guard } from "./message";
 import type { TripApi } from "./types";
 
 /** The home page as HTML, so people see it before any script has loaded. */
-export const home = (trip: TripApi) => renderToString(<Guard><App trip={trip} unknownVisit={false} /></Guard>);
+export const home = (trip: TripApi) => renderToString(<Guard><App trip={trip} unknownVisit={false} choices={{ OUTCOMES: {}, ASKED: {}, TROUBLE: {} }} /></Guard>);
 
 /** The page for an address that doesn't exist. Plain HTML: it needs no script. */
 export const notFound = () => renderToString(

@@ -1,4 +1,5 @@
 // What other agentic sites may ask: the published lists, and nothing a visitor did here.
+import { describeReports, loadReports } from "../core/reports.js";
 import { VISITS, findVisits, requirements } from "../core/visits.js";
 
 const EVERY_SITE = ["*"];
@@ -18,7 +19,7 @@ export const registerActions = (actions) => {
   });
   actions.register({
     name: "get_requirements",
-    description: "Read one visit's published list: what to do first, bring, pay and know, each with its source page, and where public pages disagree.",
+    description: "Read one visit's published list: what to do first, bring, pay and know, each with its source page, where public pages disagree, and reports: how many visitors said they were sent back and what they were asked for.",
     effect: "read",
     availability: "bridge",
     callerOrigins: EVERY_SITE,
@@ -29,6 +30,9 @@ export const registerActions = (actions) => {
         variantId: { type: "string", maxLength: 40, description: "One of the visit's variants, if it has any." },
       },
     },
-    execute: ({ visitId, variantId }) => requirements(visitId, variantId),
+    execute: async ({ visitId, variantId }) => {
+      const list = requirements(visitId, variantId);
+      return { ...list, reports: describeReports(await loadReports(), visitId, list.variant?.id) };
+    },
   });
 };

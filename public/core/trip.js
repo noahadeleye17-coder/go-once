@@ -1,6 +1,7 @@
 // The one trip on the page. The page's buttons and the agents both use this object,
 // so they follow the same rules.
 import { VISITS, findVisits, requirements } from "./visits.js";
+import { describeReports, loadReports, sendReport } from "./reports.js";
 import { checkUrl, findPlaces, pickFindings, quoteIsIn, readPage } from "./reader.js";
 
 const KEY = "go-once-trips";
@@ -27,6 +28,7 @@ export class Trip extends EventTarget {
     this.storage = storage;
     this.fetcher = fetcher;
     this.texts = new Map();
+    this.totals = null;
     this.state = { visitId: null, variantId: null, saved: {}, lookups: false };
     try { this.state.saved = cleanSaved(JSON.parse(storage?.getItem(KEY) ?? "null")); } catch { /* A blocked or broken store just means a fresh start. */ }
   }
@@ -94,8 +96,24 @@ export class Trip extends EventTarget {
       open: true, ...list, items,
       needed: needed.length, left: left.length, leftLabels: left.map((item) => item.label),
       findings: findings.map((entry) => ({ ...entry })),
+      reports: describeReports(this.totals, list.id, list.variant?.id),
       lookupsAllowed: this.state.lookups,
     };
+  }
+
+  /** What other visitors said happened. The lists work without it. */
+  async loadReports() {
+    this.totals = await loadReports(this.fetcher);
+    this.change({});
+  }
+
+  /** Say how the open visit went. */
+  async report(outcome, codes) {
+    const { visitId } = this.state;
+    const variantId = requirements(visitId, this.state.variantId)?.variant?.id ?? null;
+    const sent = await sendReport({ visitId, variantId, outcome, codes }, this.fetcher);
+    if (sent.ok) { this.totals = sent.totals; this.change({}); }
+    return sent;
   }
 
   allowLookups(allowed) { this.change({ lookups: Boolean(allowed) }); }

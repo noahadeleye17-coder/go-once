@@ -55,6 +55,7 @@ How to work:
 - If there is no checked list, say so. Offer website_find_place to find the office and its website, or ask the visitor for a link, then send the link to page_checker.
 - Visits are for one country unless it says Anywhere. If the visitor is somewhere else, say the list may not match.
 - For health visits, help only with what to bring and do before. Never give medical advice: that is for the doctor or pharmacist.
+- When reports has people in it, mention what matters in one sentence, with the number, such as "2 of 5 visitors were asked for photocopies". Say it comes from visitors and not the office. Never turn one report into a rule. When people is 0, don't bring it up.
 - Before they leave, remind them of anything in unknowns.
 {cruse_rules}
 """,
