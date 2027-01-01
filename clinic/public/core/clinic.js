@@ -53,6 +53,18 @@ export function addDays(date, days) {
 
 const isDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T12:00:00Z`)) && addDays(date, 0) === date;
 
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/** Turns "today", "tomorrow" or a weekday into its next date, so no AI has to count days. */
+export function dateFor(words, now = clinicNow()) {
+  const word = String(words ?? "today").trim().toLowerCase();
+  if (word === "today") return now.date;
+  if (word === "tomorrow") return addDays(now.date, 1);
+  const wanted = WEEKDAYS.indexOf(word);
+  if (wanted < 0) return word;
+  return Array.from({ length: 7 }, (_, ahead) => addDays(now.date, ahead)).find((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === wanted);
+}
+
 /** One day: when it opens, which services run and what the door would say. */
 export function readDay(date, now = clinicNow()) {
   const day = date ?? now.date;
@@ -71,8 +83,8 @@ export function readDay(date, now = clinicNow()) {
   };
 }
 
-/** One service: what to bring, what it costs, and the next days it runs. */
-export function readService(serviceId, now = clinicNow()) {
+/** One service: what to bring, what it costs, and the next days it runs. With a day, it says first if the service runs then. */
+export function readService(serviceId, now = clinicNow(), day) {
   const service = SERVICES.find((entry) => entry.id === serviceId);
   if (!service) return { ok: false, reason: "The clinic doesn't do that." };
   const { id, name, price, bring, notNeeded, takes } = service;
@@ -82,5 +94,13 @@ export function readService(serviceId, now = clinicNow()) {
     if (!hours || (day.today && now.time >= hours.until)) return [];
     return [{ date: day.date, weekday: day.weekday, from: hours.from, until: hours.until, notice: day.notice }];
   }).slice(0, 3);
-  return { ok: true, id, name, price: price ? `₦${price.toLocaleString("en-NG")}` : "Free", bring, notNeeded, takes, next };
+  const asked = day === undefined ? undefined : readDay(dateFor(day, now), now);
+  if (asked && !asked.ok) return asked;
+  const hours = asked?.services.find((entry) => entry.id === id);
+  const over = Boolean(hours) && asked.today && now.time >= hours.until;
+  const onTheDay = asked && {
+    asked: day, date: asked.date, weekday: asked.weekday, runs: Boolean(hours) && !over,
+    ...(hours && !over ? { from: hours.from, until: hours.until, notice: asked.notice } : { reason: over ? `${name} finished at ${hours.until} that day.` : asked.opens ? `${name} doesn't run on ${asked.weekday}s.` : `The clinic is closed on ${asked.weekday}s.` }),
+  };
+  return { ok: true, id, name, ...(onTheDay && { onTheDay }), price: price ? `₦${price.toLocaleString("en-NG")}` : "Free", bring, notNeeded, takes, next };
 }

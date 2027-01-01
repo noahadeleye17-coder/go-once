@@ -279,9 +279,10 @@ await check("the made-up clinic answers from its own site, only after a yes", as
   await on.click("Allow", "#assistant"); await wait(5000);
   assert.ok(on.visited.some((url) => url.endsWith("bridge/bridge-actions.js")));
   assert.match(on.prompts[2], /test request form/, "the clinic's own facts never reached its agent");
+  assert.match(on.prompts[2], /closed on Sundays/);
   assert.match(await on.text(), /Bring your request form/);
   await (await on.page.$("#assistant")).screenshot(SHOTS ? { path: `${SHOTS}/clinic-answer.png` } : {});
-}, { model: [ASK_CLINIC, CALL("website_get_service", { serviceId: "blood" }), SSE({ content: "The clinic says: form and card." }), SSE({ content: "Bring your request form." })] });
+}, { model: [ASK_CLINIC, CALL("website_get_service", { serviceId: "blood", day: "sunday" }), SSE({ content: "The clinic says: form and card." }), SSE({ content: "Bring your request form." })] });
 
 await check("saying no to the clinic contacts nobody", async (on) => {
   await on.go();

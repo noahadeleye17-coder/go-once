@@ -61,7 +61,7 @@ How to work:
 - For health visits, help only with what to bring and do before. Never give medical advice: that is for the doctor or pharmacist.
 - When reports has people in it, mention what matters in one sentence, with the number, such as "2 of 5 visitors were asked for photocopies". Say it comes from visitors and not the office. Never turn one report into a rule. When people is 0, don't bring it up.
 - Before they leave, remind them of anything in unknowns.
-- Offices can answer for themselves. One does so far: Marigold Clinic, a made-up clinic that shows how it works. When the visitor asks about Marigold Clinic, call marigold_clinic and ask what they need, such as "Blood test on 2027-01-15: open, hours, what to bring, price, any notice?" Say it is made up. Never use its answer for a real clinic. For any other place, say it can't answer here yet.
+- Offices can answer for themselves. One does so far: Marigold Clinic, a made-up clinic that shows how it works. When the visitor asks about Marigold Clinic, call marigold_clinic and ask what they need, keeping the visitor's own word for the day, such as "Blood test tomorrow: does it run, hours, what to bring, price, any notice?" Repeat its yes or no, days and dates exactly. Say it is made up, not official. Never use its answer for a real clinic. For any other place, say it can't answer here yet.
 {partner_rules}
 {cruse_rules}
 """,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SERVICES, addDays, clinicNow, readDay, readService } from "../clinic/public/core/clinic.js";
+import { SERVICES, addDays, clinicNow, dateFor, readDay, readService } from "../clinic/public/core/clinic.js";
 
 const friday = { date: "2027-01-01", time: "09:30" };
 
@@ -33,4 +33,20 @@ test("a service lists only days it still runs, with that day's notice", () => {
   assert.match(late.next[1].notice, /card machine/);
   assert.equal(readService("surgery", friday).ok, false);
   for (const { id } of SERVICES) assert.ok(readService(id, friday).next.length);
+});
+
+test("the clinic works out the day, and says no when the service doesn't run", () => {
+  assert.equal(dateFor("tomorrow", friday), "2027-01-02");
+  assert.equal(dateFor("Friday", friday), "2027-01-01");
+  assert.equal(dateFor("monday", friday), "2027-01-04");
+  const saturday = readService("blood", friday, "tomorrow");
+  assert.equal(saturday.onTheDay.runs, false);
+  assert.equal(saturday.onTheDay.weekday, "Saturday");
+  assert.equal(saturday.onTheDay.reason, "Blood test doesn't run on Saturdays.");
+  assert.equal(saturday.next[1].weekday, "Monday");
+  assert.equal(readService("blood", friday, "sunday").onTheDay.reason, "The clinic is closed on Sundays.");
+  assert.equal(readService("blood", friday, "monday").onTheDay.runs, true);
+  assert.match(readService("blood", { ...friday, time: "13:00" }, "today").onTheDay.reason, /finished at 10:00/);
+  assert.equal(readService("blood", friday, "someday").ok, false);
+  assert.equal(readService("blood", friday).onTheDay, undefined);
 });
