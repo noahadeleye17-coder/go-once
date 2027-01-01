@@ -9,7 +9,7 @@ export const home = (trip: TripApi) => renderToString(<Guard><App trip={trip} un
 /** The page for an address that doesn't exist. Plain HTML: it needs no script. */
 export const notFound = () => renderToString(
   <>
-    <nav className="bg-paper"><div className="wrap flex h-18 items-center"><a href="/" className="flex min-h-11 items-center gap-2.5 font-display text-2xl font-bold"><img src="/img/icon.svg" alt="" className="size-9" /> Go Once</a></div></nav>
+    <nav className="bg-paper"><div className="wrap flex h-18 items-center"><a href="/" className="flex min-h-11 items-center gap-2.5 font-display text-2xl font-bold"><img src="/img/logo.svg" alt="" className="size-9" /> Go Once</a></div></nav>
     <main className="wrap">
       <section className="mt-4 grid items-center gap-8 rounded-[2rem] bg-sun p-7 sm:p-12 md:grid-cols-[1fr_300px]">
         <div>

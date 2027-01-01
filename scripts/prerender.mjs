@@ -15,7 +15,7 @@ try {
   const css = html.match(/href="\.(\/assets\/[^"]+\.css)"/)?.[1];
   if (!css) throw new Error("dist/index.html has no stylesheet");
   await writeFile(new URL("../dist/404.html", import.meta.url), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Go Once</title><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${css}"></head><body>${notFound()}</body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Go Once</title><link rel="icon" href="/img/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="${css}"></head><body>${notFound()}</body></html>
 `);
 } finally {
   await vite.close();

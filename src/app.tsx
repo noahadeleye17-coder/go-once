@@ -67,7 +67,7 @@ export function App({ trip, unknownVisit, choices }: { trip: TripApi; unknownVis
       <nav className={`no-print ${view.open || lost ? "bg-paper" : "bg-sun"}`} aria-label="Main">
         <div className="wrap flex h-18 items-center justify-between">
           <button type="button" onClick={() => { setLost(false); trip.close(); }} className="flex min-h-11 cursor-pointer items-center gap-2.5 font-display text-2xl font-bold">
-            <img src="./img/icon.svg" alt="" className="size-9" /> Go Once
+            <img src="./img/logo.svg" alt="" className="size-9" /> Go Once
           </button>
           <Button className="h-11 rounded-full px-5 text-base" onClick={() => glideTo(document.querySelector("#assistant"))}>Ask a question</Button>
         </div>
