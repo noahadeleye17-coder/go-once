@@ -14,7 +14,7 @@ test("every item, claim and variant points at something real", () => {
     assert.equal(new Set(visit.items.map((item) => item.id)).size, visit.items.length);
     for (const entry of [...visit.items, ...visit.disagreements.flatMap((d) => d.claims)]) assert.ok(ids.has(entry.source), `${visit.id} ${entry.id ?? entry.value}`);
     for (const entry of [...visit.items, ...visit.disagreements]) for (const id of entry.for ?? []) assert.ok(variants.has(id));
-    assert.ok(["health", "id", "travel", "driving"].includes(visit.group), visit.id);
+    assert.ok(["health", "money", "id", "school", "travel", "driving"].includes(visit.group), visit.id);
     for (const source of visit.sources) assert.match(source.url, /^https:\/\//);
   }
 });
@@ -27,6 +27,38 @@ test("search finds the visit in everyday words, and nothing for a stranger", () 
   assert.equal(findVisits("aadhaar")[0].id, "in-aadhaar");
   assert.deepEqual(findVisits("library"), []);
   assert.equal(findVisits("").length, VISITS.length);
+});
+
+test("search goes straight to the right job at the bank, and leaves it open when unsure", () => {
+  const first = (words) => findVisits(words)[0];
+  for (const [words, id, match] of [["my bvn has the wrong date of birth", "ng-bank", "fix"], ["open an account", "ng-bank", "open"], ["lost my ATM card", "ng-bank", "card"], ["bank", "ng-bank", undefined],
+    ["SIM swap", "ng-sim", "replace"], ["JAMB registration", "ng-jamb", undefined], ["WAEC", "ng-waec", undefined], ["birth certificate for my baby", "ng-birth", "child"], ["NYSC camp", "ng-nysc", undefined]]) {
+    assert.equal(first(words).id, id, words);
+    assert.equal(first(words).match?.id, match, words);
+  }
+});
+
+test("every choice has something to bring or do, and no choice is empty", () => {
+  for (const visit of VISITS) for (const variant of visit.variants) {
+    const { items } = requirements(visit.id, variant.id);
+    assert.ok(items.some((item) => item.kind === "bring" && !item.optional), `${visit.id} ${variant.id}`);
+  }
+});
+
+test("picking a bank shows its helpline first, and is kept", () => {
+  const data = new Map();
+  const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  const trip = new Trip({ storage });
+  trip.open("ng-bank", "card");
+  assert.equal(trip.setBrand("Made Up Bank").ok, false);
+  assert.equal(trip.read().contact.brand, null);
+  trip.setBrand("UBA");
+  assert.equal(trip.read().contact.contacts[0].value, "07002255822");
+  assert.match(trip.asMessage(), /UBA helpline: 07002255822/);
+  const later = new Trip({ storage }); later.open("ng-bank", "open");
+  assert.deepEqual([later.read().contact.brand, later.read().contact.map], ["UBA", ["UBA"]]);
+  later.setBrand(null);
+  assert.equal(later.read().contact.brand, null);
 });
 
 test("a child's NIN list differs from an adult's", () => {

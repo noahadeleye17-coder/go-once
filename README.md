@@ -2,7 +2,7 @@
 
 Know what a clinic, office or embassy will ask for before you leave the house.
 
-You pick a visit, such as seeing a doctor or a Schengen visa appointment. There are 15 so far, from Canada to Kenya. You get a list of what to do first, what to bring and what it costs. Each line links to the page it came from and says if that page is official. When public pages give different answers, you see all of them.
+You pick a visit, such as seeing a doctor, fixing your BVN at the bank or a Schengen visa appointment. There are 21 so far, from Canada to Kenya. You get a list of what to do first, what to bring and what it costs. Each line links to the page it came from and says if that page is official. When public pages give different answers, you see all of them.
 
 Each list also covers the rest of the trip:
 

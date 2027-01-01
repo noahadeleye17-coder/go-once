@@ -12,6 +12,7 @@
       "sample_queries": [
         "I'm seeing a new doctor tomorrow. What should I bring?",
         "I have a Schengen visa appointment next week. What do they ask for?",
+        "My BVN has the wrong date of birth. What do I take to the bank?",
         "I have my passport and my photo. What's left?",
         "Who do I call about my NIN, and is Friday a holiday?",
         "How much is a driver's licence renewal in Nigeria, and how sure are you?",
@@ -80,6 +81,7 @@
       "open_visit",
       "set_ready",
       "set_day",
+      "set_brand",
       "check_day",
       "get_requirements",
       "find_place",

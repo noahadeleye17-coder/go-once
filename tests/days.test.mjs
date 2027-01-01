@@ -44,7 +44,7 @@ test("every visit has an office entry, and every contact names its page", () => 
   for (const { id } of VISITS) {
     const office = officeFor(id);
     assert.ok(office?.map.length, id);
-    for (const entry of office.contacts) {
+    for (const entry of [...office.contacts, ...(office.brands?.options ?? []).flatMap((option) => option.contacts)]) {
       assert.match(entry.source.url, /^https:\/\//, id);
       assert.match(entry.value, { phone: /^\+?\d{3,15}$/, whatsapp: /^\d{10,15}$/, email: /^\S+@\S+\.\S+$/ }[entry.kind], id);
       if (entry.hours) assert.ok(readHours(entry.hours), `${id} ${entry.hours}`);

@@ -13,7 +13,9 @@ import type { Choices, Group, TripApi, Unfinished, Visit } from "./types";
 
 const GROUPS: { id: Group; name: string; tone: string }[] = [
   { id: "health", name: "Health", tone: "bg-[#ffd9d2]" },
+  { id: "money", name: "Bank and SIM", tone: "bg-[#e6dcf8]" },
   { id: "id", name: "ID and papers", tone: "bg-[#c9ece5]" },
+  { id: "school", name: "School and NYSC", tone: "bg-[#dfeeb5]" },
   { id: "travel", name: "Passport and visa", tone: "bg-[#ffe7a3]" },
   { id: "driving", name: "Driving", tone: "bg-[#d5def3]" },
 ];
@@ -107,7 +109,7 @@ function Home({ trip }: { trip: TripApi }) {
         <div className="wrap grid items-end gap-8 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-12">
           <div className="pb-4 md:pb-16">
             <h1 tabIndex={-1} className="font-display outline-none text-[clamp(2.9rem,7.5vw,5.6rem)] font-extrabold leading-[0.95] tracking-tight">Don't get sent back home.</h1>
-            <p className="mt-5 max-w-[38ch] text-xl">See what the clinic, office or embassy will ask for, who to call and when it's open, before you leave the house.</p>
+            <p className="mt-5 max-w-[38ch] text-xl">See what the bank, clinic or passport office will ask for, who to call and when it's open, before you leave the house.</p>
             <Button className="mt-7 h-14 rounded-full px-8 text-lg" onClick={() => glideTo(list.current)}>Where are you going?</Button>
           </div>
           <Sample trip={trip} />
@@ -134,7 +136,7 @@ function Home({ trip }: { trip: TripApi }) {
         <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2" aria-hidden />
-            <Input aria-label="Search visits" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Doctor, visa, passport" className="h-14 rounded-full border-2 border-ink bg-white pl-13 text-lg md:text-lg" />
+            <Input aria-label="Search visits" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Doctor, BVN, visa, passport" className="h-14 rounded-full border-2 border-ink bg-white pl-13 text-lg md:text-lg" />
           </div>
           <select aria-label="Country" value={country} onChange={(event) => setCountry(event.target.value)} className="select h-14 cursor-pointer rounded-full border-2 border-ink bg-white pl-5 pr-11 text-lg">
             <option value="all">Every country</option>
@@ -147,7 +149,7 @@ function Home({ trip }: { trip: TripApi }) {
           ))}
         </div>
         <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visits.map((visit) => <li key={visit.id}><Card visit={visit} onOpen={() => trip.open(visit.id)} /></li>)}
+          {visits.map((visit) => <li key={visit.id}><Card visit={visit} onOpen={() => trip.open(visit.id, visit.match?.id)} /></li>)}
         </ul>
         {!visits.length && (
           <div className="rounded-3xl bg-white p-8">
@@ -171,7 +173,7 @@ function Card({ visit, onOpen }: { visit: Visit; onOpen: () => void }) {
         <span className="font-display text-[1.7rem] font-bold leading-tight">{visit.title}</span>
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white transition-colors group-hover:bg-ink group-hover:text-white"><ArrowUpRight className="size-5" aria-hidden /></span>
       </span>
-      <span className="mt-2 sm:mt-6"><strong className="block">{visit.country}</strong>{visit.office}</span>
+      <span className="mt-2 sm:mt-6"><strong className="block">{visit.match?.label ?? visit.country}</strong>{visit.office}{visit.match ? `, ${visit.country}` : visit.variants.length > 2 ? `. ${visit.variants.length} things to do there.` : ""}</span>
     </button>
   );
 }

@@ -33,7 +33,8 @@ export function TripList({ trip, view, choices }: { trip: TripApi; view: OpenTri
           <h1 id="visit-title" tabIndex={-1} className="outline-none font-display text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">{view.title}</h1>
           <p className="mt-3 text-lg">{view.office}, {view.country === "Anywhere" ? "any country" : view.country}. Checked {checked}.</p>
           {view.variants.length > 0 && (
-            <div role="group" aria-label="Who or what is it for?" className="no-print mt-5 flex flex-wrap gap-2">
+            <div role="group" aria-label={view.ask ?? "Who or what is it for?"} className="no-print mt-5 flex flex-wrap gap-2">
+              {view.ask && <p className="w-full font-display text-2xl font-bold">{view.ask}</p>}
               {view.variants.map((variant) => (
                 <Button key={variant.id} className="h-12 rounded-full px-5 text-base" aria-pressed={variant.id === view.variant?.id}
                   variant={variant.id === view.variant?.id ? "default" : "secondary"} onClick={() => trip.open(view.id, variant.id)}>{variant.label}</Button>

@@ -3,6 +3,7 @@
 // kind: "before" do it at home, "bring" put it in your bag, "pay" money, "know" good to know.
 
 import { officeFor } from "./offices.js";
+import { BANK, NIGERIA } from "./visits-nigeria.js";
 
 export const VISITS = [
   {
@@ -26,6 +27,7 @@ export const VISITS = [
     disagreements: [],
     unknowns: ["Whether your clinic wants ID or a referral letter. Ask when you book."],
   },
+  BANK,
   {
     id: "uk-hospital", group: "health", title: "Go into hospital", office: "NHS hospital", country: "England",
     words: "hospital admission operation surgery ward patient stay nhs outpatient",
@@ -365,6 +367,7 @@ export const VISITS = [
     disagreements: [],
     unknowns: [],
   },
+  ...NIGERIA,
 ];
 
 /** The parts of a visit that apply to one variant, with each source written in. */
@@ -380,8 +383,9 @@ export function requirements(visitId, variantId) {
     title: visit.title,
     office: visit.office,
     country: visit.country,
-    variant: variant ? { ...variant } : null,
-    variants: visit.variants.map((entry) => ({ ...entry })),
+    ask: visit.ask ?? null,
+    variant: variant ? choice(variant) : null,
+    variants: visit.variants.map(choice),
     items: visit.items.filter(applies).map(({ for: _, source: id, ...item }) => ({ ...item, optional: Boolean(item.optional), source: { ...source(id) } })),
     disagreements: visit.disagreements.filter(applies).map((entry) => ({
       topic: entry.topic,
@@ -394,17 +398,28 @@ export function requirements(visitId, variantId) {
   };
 }
 
-/** Visits whose words match a search, best first. An empty search lists them all. */
+const choice = ({ id, label }) => ({ id, label });
+
+/**
+ * Visits whose words match a search, best first. An empty search lists them all.
+ * When the words fit one of a visit's choices, such as BVN at the bank, match names it.
+ */
 export function findVisits(query = "") {
   const words = query.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2 && !STOP.has(word));
-  const list = VISITS.map((visit) => {
-    const text = `${visit.title} ${visit.office} ${visit.country} ${visit.words}`.toLowerCase();
-    return { visit, score: words.filter((word) => text.includes(word)).length };
-  });
-  return list
+  // "bank" finds banks and "banks" finds bank, but "nin" must not find opening.
+  const hits = (text) => {
+    const known = text.toLowerCase().split(/[^a-z0-9]+/);
+    return words.filter((word) => known.some((entry) => entry.startsWith(word) || (entry.length > 3 && word.startsWith(entry)))).length;
+  };
+  return VISITS.map((visit) => {
+    const fits = visit.variants.map((variant) => ({ variant, score: hits(`${variant.label} ${variant.words ?? ""}`) })).sort((a, b) => b.score - a.score);
+    const clear = fits[0]?.score > 0 && fits[0].score !== fits[1]?.score;
+    const text = [visit.title, visit.office, visit.country, visit.words, ...visit.variants.map((variant) => `${variant.label} ${variant.words ?? ""}`)].join(" ");
+    return { visit, score: hits(text) + hits(visit.title) / 2, match: clear ? choice(fits[0].variant) : null };
+  })
     .filter((entry) => !words.length || entry.score > 0)
     .sort((a, b) => b.score - a.score)
-    .map(({ visit }) => ({ id: visit.id, group: visit.group, title: visit.title, office: visit.office, country: visit.country }));
+    .map(({ visit, match }) => ({ id: visit.id, group: visit.group, title: visit.title, office: visit.office, country: visit.country, variants: visit.variants.map(choice), match }));
 }
 
 const STOP = new Set(["the", "for", "and", "what", "need", "get", "want", "office", "bring", "how", "can", "new", "with", "see", "going", "take", "appointment"]);

@@ -6,6 +6,7 @@ import { addDays, checkDay, isDate, nowIn, openNow } from "./days.js";
 import { checkUrl, findPlaces, pickFindings, quoteIsIn, readPage } from "./reader.js";
 
 const KEY = "go-once-trips";
+const BRANDS = "go-once-brands";
 const slot = (visitId, variantId) => `${visitId}|${variantId ?? ""}`;
 const EMPTY = { ticked: [], findings: [], day: null, place: null };
 const isLink = (value) => typeof value === "string" && /^https?:\/\//i.test(value);
@@ -34,13 +35,14 @@ export class Trip extends EventTarget {
     this.pause = 1100;
     this.texts = new Map();
     this.totals = null;
-    this.state = { visitId: null, variantId: null, saved: {}, lookups: false };
+    this.state = { visitId: null, variantId: null, saved: {}, brands: {}, lookups: false };
     try { this.state.saved = cleanSaved(JSON.parse(storage?.getItem(KEY) ?? "null")); } catch { /* A blocked or broken store just means a fresh start. */ }
+    try { this.state.brands = Object.fromEntries(Object.entries(JSON.parse(storage?.getItem(BRANDS) ?? "null") ?? {}).filter(([id, name]) => brandOf(requirements(id)?.contact, name))); } catch { /* The same. */ }
   }
 
   change(part) {
     this.state = { ...this.state, ...part };
-    try { this.storage?.setItem(KEY, JSON.stringify(this.state.saved)); } catch { /* Keep going without saving. */ }
+    try { this.storage?.setItem(KEY, JSON.stringify(this.state.saved)); this.storage?.setItem(BRANDS, JSON.stringify(this.state.brands)); } catch { /* Keep going without saving. */ }
     this.dispatchEvent(new Event("change"));
   }
 
@@ -101,7 +103,7 @@ export class Trip extends EventTarget {
       open: true, ...list, items,
       needed: needed.length, left: left.length, leftLabels: left.map((item) => item.label),
       findings: findings.map((entry) => ({ ...entry })),
-      contact: contactNow(list.contact),
+      contact: contactNow(list.contact, this.state.brands[list.id]),
       ...this.going(list),
       reports: describeReports(this.totals, list.id, list.variant?.id),
       lookupsAllowed: this.state.lookups,
@@ -127,6 +129,16 @@ export class Trip extends EventTarget {
     const checked = checkDay(words, { country: trip.contact?.country, hours: trip.place?.hours ?? trip.contact?.hours?.text, today: trip.today });
     if (checked.ok) this.save({ day: checked.date });
     return checked;
+  }
+
+  /** Choose the bank or network, so the list shows its own helpline and branches. Null clears it. */
+  setBrand(name) {
+    const { id, contact } = this.read();
+    const brand = brandOf(contact, name);
+    if (name && !brand) return { ok: false, reason: "We don't have that one." };
+    const { [id]: _, ...others } = this.state.brands;
+    this.change({ brands: brand ? { ...others, [id]: brand.name } : others });
+    return { ok: true, contact: this.read().contact };
   }
 
   /** Remember which office they are going to. Null clears it. */
@@ -232,11 +244,15 @@ export class Trip extends EventTarget {
   }
 }
 
-/** Adds "open now" to each phone line that has hours. */
-function contactNow(contact) {
+const brandOf = (contact, name) => contact?.brands?.options.find((option) => option.name === name) ?? null;
+
+/** Puts the chosen bank or network first, and adds "open now" to each phone line that has hours. */
+function contactNow(contact, name) {
   if (!contact) return null;
   const now = nowIn(contact.zone);
-  return { ...contact, contacts: contact.contacts.map((entry) => ({ ...entry, openNow: openNow(entry.hours, now) })) };
+  const brand = brandOf(contact, name);
+  const lines = [...(brand?.contacts ?? []), ...contact.contacts];
+  return { ...contact, brand: brand?.name ?? null, map: brand ? [brand.name] : contact.map, contacts: lines.map((entry) => ({ ...entry, openNow: openNow(entry.hours, now) })) };
 }
 
 /** A calendar entry for the whole day, with a reminder at 6 in the evening the day before. */

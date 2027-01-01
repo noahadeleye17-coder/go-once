@@ -291,6 +291,20 @@ for (const width of [390, 1366]) {
   }, { width });
 }
 
+await check("a search for BVN opens that job at the bank, and the picked bank shows its own line", async (on) => {
+  await on.go();
+  await on.page.type('[aria-label="Search visits"]', "bvn wrong name");
+  await on.click("Fix my BVN details");
+  assert.match(on.page.url(), /visit=ng-bank&for=fix$/);
+  assert.match(await on.text(), /What are you going to do there\?[\s\S]*A sworn affidavit/);
+  await on.page.select("#brand", "UBA"); await wait(200);
+  assert.equal(await on.page.$eval('#office a[aria-label^="Call"]', (link) => link.getAttribute("href")), "tel:07002255822");
+  await on.click("Use an old account again");
+  assert.match(await on.text(), /UBA helpline[\s\S]*The Central Bank dropped it in March 2026[\s\S]*Yes, on GTBank's page/);
+  await on.page.type("#town", "Akure"); await on.click("Find", "#office"); await wait(600);
+  assert.match(await on.page.$eval("#office", (box) => [...box.querySelectorAll("a")].find((link) => link.textContent === "Search Google Maps").href), /query=UBA\+Akure/);
+});
+
 await check("when the map is down, the office search offers Google Maps", async (on) => {
   await on.go("#visit=ng-nin&for=adult");
   await on.page.type("#town", "Ikeja");

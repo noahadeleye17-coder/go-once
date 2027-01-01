@@ -8,7 +8,7 @@ const EVERY_SITE = ["*"];
 export const registerActions = (actions) => {
   actions.register({
     name: "find_visit",
-    description: "Search the office visits this site has checked lists for. Returns ids, titles, offices and countries.",
+    description: "Search the office visits this site has checked lists for. Returns ids, titles, offices, countries and variants.",
     effect: "read",
     availability: "bridge",
     callerOrigins: EVERY_SITE,

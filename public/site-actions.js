@@ -11,7 +11,7 @@ const text = (description, maxLength = 200) => ({ type: "string", minLength: 1, 
 const ACTIONS = [
   {
     name: "find_visit",
-    description: "Search the office visits this site has checked lists for. Returns ids, titles, offices and countries. An empty list means there is no checked list for it.",
+    description: "Search the office visits this site has checked lists for. Returns ids, titles, offices, countries and variants. match is the variant the words point to. An empty list means there is no checked list for it.",
     effect: "read",
     inputSchema: object({ query: text("What the visitor wants to do or where, such as renew driver's licence. Use one or two key words.") }, ["query"]),
     execute: ({ query }) => ({ visits: trip.search(query) }),
@@ -39,6 +39,13 @@ const ACTIONS = [
     effect: "write",
     inputSchema: object({ itemId: text("The item's id from website_get_trip.", 40), ready: { type: "boolean", description: "True when it is ready." } }, ["itemId", "ready"]),
     execute: ({ itemId, ready }) => trip.tick(itemId, ready),
+  },
+  {
+    name: "set_brand",
+    description: "Choose the visitor's own bank or phone network on the open list, when contact.brands is there. The list then shows that one's helpline and branches. Returns contact.",
+    effect: "write",
+    inputSchema: object({ name: text("A name from contact.brands.options.", 40) }, ["name"]),
+    execute: ({ name }) => trip.setBrand(name),
   },
   {
     name: "set_day",

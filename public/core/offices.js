@@ -16,7 +16,77 @@ const STATE = from("US passports: make an appointment", "https://adoption.state.
 const RED_CROSS = from("Red Cross blood: contact us", "https://www.redcrossblood.org/blood-donor-app/blood-app-contact-us.html");
 const NHS_111 = { kind: "phone", value: "111", label: "NHS 111, if you need medical help and can't reach your GP", hours: "24/7", source: from("NHS Surrey and Sussex: NHS 111", "https://www.surreysussex.icb.nhs.uk/nhs-111") };
 
+const TECHCABAL = from("TechCabal: bank customer care numbers, May 2026", "https://techcabal.com/2026/05/22/customer-care-numbers-banks-fintechs-nigeria/", "news");
+const PRYME = from("Pryme, quoting GTBank's contact page, October 2026", "https://www.mypryme.com/blog/customer-care-numbers-all-nigerian-banks", "guide");
+const CBN = from("Legit.ng: how to report a bank to the Central Bank, November 2026", "https://www.legit.ng/business-economy/money/1742254-failed-transfers-missing-funds-how-nigerians-report-banks-cbn-recover-money/", "news");
+const JAMB = from("JAMB: offices", "https://www.jamb.gov.ng/Office");
+const WAEC = from("WAEC: private candidates' portal", "https://registration.waecdirect.org/");
+const NPC = from("National Population Commission: questions and answers", "https://nationalpopulation.gov.ng/faq-vitalreg");
+const SHORT_CODES = from("NCC: the same short codes on every network", "https://consumer.ncc.gov.ng/articles/77-harmonized-short-codes-for-all-service-providers-13-new-universal-short-codes");
+const bank = (name, value, source = TECHCABAL) => ({ name, contacts: [{ kind: "phone", value, label: `${name} helpline`, source }] });
+
 const OFFICES = {
+  // brands: the visitor picks theirs, and gets that one's helpline and branches.
+  "ng-bank": {
+    country: "NG", zone: "Africa/Lagos", map: ["Bank"],
+    brands: {
+      label: "Which bank?",
+      options: [
+        bank("Access Bank", "07002255222377"), bank("FCMB", "07003290000"), bank("Fidelity Bank", "070034335489"), bank("First Bank", "+2342019052326"),
+        bank("GTBank", "+2342014480000", PRYME), bank("Sterling Bank", "070078375464"), bank("UBA", "07002255822"), bank("Zenith Bank", "02012787000"),
+      ],
+    },
+    contacts: [
+      { kind: "phone", value: "+2347002255226", label: "Central Bank, if your bank didn't solve it in 2 weeks", source: CBN },
+      { kind: "email", value: "cpd@cbn.gov.ng", source: CBN },
+    ],
+    finder: null,
+    note: "Each bank sets its own branch hours. Call first, or see what the map says for your branch. No bank will ask for your PIN or password.",
+  },
+  "ng-sim": {
+    country: "NG", zone: "Africa/Lagos", map: ["MTN", "Airtel", "Glo"],
+    brands: { label: "Which network?", options: ["MTN", "Airtel", "Glo", "9mobile"].map((name) => ({ name, contacts: [] })) },
+    contacts: [
+      { kind: "phone", value: "300", label: "Your network's helpline, from your own line", source: SHORT_CODES },
+      { kind: "phone", value: "622", label: "NCC, if your network didn't help", hours: "Mo-Sa 08:00-20:00", source: from("NCC: how to complain", "https://www.ncc.gov.ng/sites/default/files/2024-11/Documents/CAB-Consumer_Complaint_Report_202004.pdf") },
+    ],
+    finder: null,
+    note: "Shops set their own hours.",
+  },
+  "ng-jamb": {
+    country: "NG", zone: "Africa/Lagos", map: ["JAMB", "CBT centre"],
+    contacts: [
+      { kind: "phone", value: "+2348123658955", label: "JAMB support", source: JAMB },
+      { kind: "phone", value: "+2347002200016", label: "JAMB support, second line", source: JAMB },
+      { kind: "email", value: "enquiries@jamb.gov.ng", source: JAMB },
+    ],
+    finder: { label: "JAMB's offices in every state", url: JAMB.url },
+    note: "JAMB's page doesn't give opening hours. The list of accredited centres is on jamb.gov.ng.",
+  },
+  "ng-waec": {
+    country: "NG", zone: "Africa/Lagos", map: ["WAEC", "West African Examinations Council"],
+    contacts: [
+      { kind: "phone", value: "07008283272", label: "WAEC portal customer care", source: WAEC },
+      { kind: "email", value: "customersupport@vatebra.com", label: "Portal support", source: WAEC },
+    ],
+    finder: { label: "WAEC Nigeria's site, with its offices under Contact", url: "https://www.waecnigeria.org/" },
+    note: "WAEC's pages don't give opening hours for its offices.",
+  },
+  "ng-birth": {
+    country: "NG", zone: "Africa/Lagos", map: ["National Population Commission"],
+    contacts: [
+      { kind: "phone", value: "+2347000236787", label: "National Population Commission", source: NPC },
+      { kind: "email", value: "info@nationalpopulation.gov.ng", source: NPC },
+    ],
+    finder: { label: "The Commission's website", url: "https://nationalpopulation.gov.ng/" },
+    note: "The Commission's page doesn't give opening hours for its centres.",
+  },
+  "ng-nysc": {
+    country: "NG", zone: "Africa/Lagos", map: ["NYSC"],
+    contacts: [{ kind: "email", value: "info@nysc.gov.ng", label: "NYSC head office", source: from("Within Nigeria: NYSC offices", "https://www.withinnigeria.com/piece/?p=7633", "news") }],
+    finder: { label: "Phone numbers and camp addresses for every state", url: "https://www.withinnigeria.com/piece/2023/12/08/all-nysc-state-secretariats-addresses-in-nigeria-and-their-contact-information/" },
+    note: "Your camp, its address and your reporting date are on your call-up letter.",
+  },
   "ng-nin": {
     country: "NG", zone: "Africa/Lagos", map: ["NIMC", "National Identity Management Commission"],
     contacts: [

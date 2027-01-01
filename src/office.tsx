@@ -20,7 +20,7 @@ export function Office({ trip, view, link }: { trip: TripApi; view: OpenTrip; li
     <section id="office" className="mt-7 rounded-3xl bg-white px-6 pb-6" aria-label="Day, contacts and nearest office">
       <div className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 [&>*]:min-w-0">
         <GoingOn trip={trip} view={view} link={link} />
-        <Contacts view={view} />
+        <Contacts trip={trip} view={view} />
       </div>
       <Near trip={trip} view={view} />
     </section>
@@ -55,11 +55,20 @@ function GoingOn({ trip, view, link }: { trip: TripApi; view: OpenTrip; link: st
   );
 }
 
-function Contacts({ view }: { view: OpenTrip }) {
-  const { contacts, hours, finder, note } = view.contact;
+function Contacts({ trip, view }: { trip: TripApi; view: OpenTrip }) {
+  const { brand, brands, contacts, hours, finder, note } = view.contact;
   return (
     <div className="pt-6">
       <h2 className="font-display text-2xl font-bold">Ask before you go</h2>
+      {brands && (
+        <div className="no-print mt-3">
+          <Label htmlFor="brand" className="text-base font-semibold">{brands.label}</Label>
+          <select id="brand" value={brand ?? ""} onChange={(event) => trip.setBrand(event.target.value || null)} className="select mt-1 h-12 w-full cursor-pointer rounded-2xl border-2 border-input bg-white pl-4 pr-11 text-base">
+            <option value="">Pick yours</option>
+            {brands.options.map((option) => <option key={option.name}>{option.name}</option>)}
+          </select>
+        </div>
+      )}
       {contacts.length > 0 && <ul className="mt-1 divide-y divide-border">{contacts.map((entry) => <Line key={entry.value} entry={entry} />)}</ul>}
       {hours && (
         <p className="mt-3"><strong>Hours: {inWords(hours.text)}.</strong> {hours.label}{" "}
