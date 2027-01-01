@@ -25,17 +25,17 @@ const OFFICES = {
       { kind: "email", value: "nimccustomercare@nimc.gov.ng", source: NIMC },
     ],
     finder: { label: "NIMC's list of centres", url: "https://nimc.gov.ng/enrolment-centres" },
-    note: "NIMC's contact page doesn't give opening hours for its centres.",
+    hours: { text: "Mo-Fr 08:00-16:00", label: "NIMC gives these hours in its steps for children. Centres run by partners may differ.", source: from("NIMC: how to enrol", "https://nimc.gov.ng/nin/nin-issuance/") },
   },
   "ng-passport": {
     country: "NG", zone: "Africa/Lagos", map: ["Nigeria Immigration Service", "Passport office"],
     contacts: [
       { kind: "phone", value: "09121900655", label: "Contact centre", hours: "24/7", hoursSource: from("Gazette Nigeria, quoting the Immigration Service", "https://gazettengr.com/?p=467519", "news"), source: NIS },
       { kind: "phone", value: "09121556359", label: "Contact centre, second line", source: NIS },
-      { kind: "email", value: "support@immigration.gov.ng", source: NIS },
+      { kind: "email", value: "nis.servicom@nigeriaimmigration.gov.ng", source: from("Nigeria Immigration Service agreement 2026", "https://immigration.gov.ng/wp-content/uploads/2026/04/SERVICE-LEVEL-AGREEMENT-2026_.pdf") },
     ],
     finder: null,
-    note: "We found no official page with opening hours for passport offices.",
+    hours: { text: "Mo-Fr 08:00-16:00", label: "Passport service hours in the Immigration Service's 2026 agreement.", source: from("Nigeria Immigration Service agreement 2026", "https://immigration.gov.ng/wp-content/uploads/2026/04/SERVICE-LEVEL-AGREEMENT-2026_.pdf") },
   },
   "ng-licence": {
     country: "NG", zone: "Africa/Lagos", map: ["FRSC", "Driver's Licence Centre"],
@@ -53,7 +53,7 @@ const OFFICES = {
       { kind: "phone", value: "0549889525", label: "NIA mobile line", source: NIA },
       { kind: "email", value: "info@nia.gov.gh", source: NIA },
     ],
-    finder: { label: "NIA's website", url: "https://nia.gov.gh/" },
+    finder: { label: "NIA's list of registration centres", url: "https://nia.gov.gh/office-locations/" },
     note: "NIA's contact page doesn't give opening hours for its offices.",
   },
   "ke-passport": {

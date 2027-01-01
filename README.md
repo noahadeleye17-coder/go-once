@@ -61,7 +61,7 @@ npm run agents
 
 ## Limits
 
-- Several offices don't publish their opening hours. The list says so and gives the number to call.
+- Some offices don't publish their opening hours. The list says so and gives the number to call.
 - Eid holidays aren't in the holiday list, because they are announced close to the day.
 - It can't read pages that need a login, and it doesn't search social media by itself. You can paste a post instead.
 - It doesn't know if a real office has network or staff today. No real office answers for itself yet; the one that does is made up.

@@ -18,7 +18,7 @@ const inWords = (hours: string) => hours.replace(/^Mo-Su\b/, "every day").replac
 export function Office({ trip, view, link }: { trip: TripApi; view: OpenTrip; link: string }) {
   return (
     <section id="office" className="mt-7 rounded-3xl bg-white px-6 pb-6" aria-label="Day, contacts and nearest office">
-      <div className="grid gap-x-10 md:grid-cols-2 [&>*]:min-w-0">
+      <div className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 [&>*]:min-w-0">
         <GoingOn trip={trip} view={view} link={link} />
         <Contacts view={view} />
       </div>
@@ -123,7 +123,7 @@ function Near({ trip, view }: { trip: TripApi; view: OpenTrip }) {
       </form>
       <p className="mt-2 text-sm text-muted-foreground">Your search goes to OpenStreetMap.</p>
       <div aria-live="polite">
-        {error && <p className="mt-3 font-semibold text-destructive">{error}</p>}
+        {error && <p className="mt-3 font-semibold text-destructive">{error}{town.trim().length > 1 && <> <a className={LINK} href={google(`${view.contact.map[0]} ${town}`)} target="_blank" rel="noreferrer">Search Google Maps</a></>}</p>}
         {places && places.length > 0 && (
           <ul className="mt-3 divide-y divide-border border-t border-border">
             {places.map((place) => (

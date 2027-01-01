@@ -277,7 +277,7 @@ for (const width of [390, 1366]) {
     assert.match(await on.text(), /08000616462[\s\S]*Chat on WhatsApp/);
     assert.equal(await on.page.$eval('#office a[aria-label^="Call"]', (link) => link.getAttribute("href")), "tel:08000616462");
     await on.click("Tomorrow", "#office");
-    assert.match(await on.text(), /(normal|It's a|public holiday)[\s\S]*Remind me the evening before/);
+    assert.match(await on.text(), /(Usually open|Closed on|public holiday)[\s\S]*Remind me the evening before/);
     await on.page.type("#town", "Ikeja");
     await on.click("Find", "#office"); await wait(600);
     assert.match(await on.text(), /Test Clinic[\s\S]*(Open now|Closed now)/);
@@ -290,6 +290,13 @@ for (const width of [390, 1366]) {
     assert.match(await on.text(), /You're going to[\s\S]*Test Clinic/);
   }, { width });
 }
+
+await check("when the map is down, the office search offers Google Maps", async (on) => {
+  await on.go("#visit=ng-nin&for=adult");
+  await on.page.type("#town", "Ikeja");
+  await on.click("Find", "#office"); await wait(600);
+  assert.match(await on.page.$eval("#office", (box) => [...box.querySelectorAll("a")].find((link) => link.textContent === "Search Google Maps").href), /query=NIMC\+Ikeja/);
+}, { block: /nominatim/ });
 
 await check("old and new files mixed during an update: it reloads by itself", async (on) => {
   await on.go("#visit=ng-nin&for=adult"); await wait(1500);

@@ -115,7 +115,7 @@ export class Trip extends EventTarget {
     // A day that has passed is no use any more.
     const day = this.progress.day >= today ? this.progress.day : null;
     // The chosen office's own hours beat the general ones.
-    const hours = place ? place.hours : list.contact?.hours?.text;
+    const hours = place?.hours ?? list.contact?.hours?.text;
     return { today, day: day ? checkDay(day, { country: list.contact?.country, hours, today }) : null, place: place && { ...place, openNow: openNow(place.hours, nowIn())?.words ?? null } };
   }
 
@@ -124,7 +124,7 @@ export class Trip extends EventTarget {
     const trip = this.read();
     if (!trip.open) return { ok: false, reason: "Open a visit first." };
     if (words === null) { this.save({ day: null }); return { ok: true }; }
-    const checked = checkDay(words, { country: trip.contact?.country, hours: trip.place ? trip.place.hours : trip.contact?.hours?.text, today: trip.today });
+    const checked = checkDay(words, { country: trip.contact?.country, hours: trip.place?.hours ?? trip.contact?.hours?.text, today: trip.today });
     if (checked.ok) this.save({ day: checked.date });
     return checked;
   }
@@ -223,7 +223,7 @@ export class Trip extends EventTarget {
       `${trip.title} (${trip.office})${trip.variant ? `: ${trip.variant.label}` : ""}`,
       ...(trip.day ? [`📅 ${trip.day.weekday} ${trip.day.date}. ${trip.day.words}`] : []),
       ...(trip.place ? [`📍 ${trip.place.name}, ${trip.place.address}`, trip.place.directions ?? trip.place.map] : []),
-      ...trip.contact.contacts.slice(0, 2).map((entry) => `📞 ${entry.label ?? entry.value}: ${entry.value}`), "",
+      ...trip.contact.contacts.slice(0, 2).map((entry) => `📞 ${entry.kind === "whatsapp" ? "WhatsApp" : entry.label ?? "Email"}: ${entry.kind === "whatsapp" ? entry.label : entry.value}`), "",
       ...block("Before you leave", "before"), ...block("Bring", "bring"), ...block("Money", "pay"), ...block("Good to know", "know"),
       ...trip.disagreements.map((entry) => `⚠️ Pages disagree on: ${entry.topic}. ${entry.advice}`),
       ...trip.unknowns.map((entry) => `❓ ${entry}`),

@@ -63,7 +63,9 @@ test("the day and the chosen office are kept, change the answer, and go into the
   const monday = trip.setDay("monday").date;
   trip.setPlace({ name: "NIMC, Akure; Ondo", address: "Igoba, Akure", hours: "Mo off; Tu-Fr 08:00-16:00", phone: null, website: null, map: "https://www.openstreetmap.org/node/1", directions: null });
   assert.equal(trip.read().day.verdict, "closed");
-  assert.match(trip.asMessage(), /📅 Monday[\s\S]*📍 NIMC, Akure[\s\S]*📞 Free customer line: 08000616462/);
+  trip.setPlace({ ...trip.read().place, hours: null });
+  assert.equal(trip.read().day.verdict, "open", "with no hours on the map, NIMC's own hours count");
+  assert.match(trip.asMessage(), /📅 Monday[\s\S]*📍 NIMC, Akure[\s\S]*📞 Free customer line: 08000616462\n📞 WhatsApp: \+234 701 566 6971/);
   const file = trip.calendar("https://x.example/");
   assert.match(file, new RegExp(`DTSTART;VALUE=DATE:${monday.replaceAll("-", "")}\r\n`));
   assert.match(file, /SUMMARY:Get a NIN: NIMC\\, Akure\\; Ondo\r\n/);
