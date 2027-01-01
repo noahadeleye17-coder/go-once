@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@source "../../src/components";
+
+/* A lilac wall, a plum door, and a marigold sign hanging on it. */
+:root {
+  --plum: #3b1638; --marigold: #f7a21b; --lilac: #e8dcf1; --leaf: #1f6b43;
+  --background: #ffffff; --foreground: var(--plum); --primary: var(--plum); --primary-foreground: #ffffff;
+  --secondary: var(--lilac); --secondary-foreground: var(--plum); --muted: #f4eef8; --muted-foreground: #6a4c68;
+  --accent: var(--lilac); --accent-foreground: var(--plum); --border: #d9c8e3; --input: #8b6f8a; --ring: var(--plum);
+}
+@theme inline {
+  --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --color-plum: var(--plum); --color-marigold: var(--marigold); --color-lilac: var(--lilac); --color-leaf: var(--leaf);
+}
+@layer base {
+  body { background: #fff; color: var(--plum); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+}
+.wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
+.made-up { padding: 10px 20px; background: var(--plum); color: #fff; text-align: center; font-size: 0.9375rem; }
+.made-up a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The door sign hangs from one nail and settles once. */
+.sign { position: relative; width: min(100%, 380px); margin-inline: auto; padding-top: 92px; transform-origin: 50% 8px; animation: settle 1.6s ease-out; }
+.sign::before { content: ""; position: absolute; top: 6px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--plum); }
+.sign svg { position: absolute; top: 12px; left: 0; width: 100%; height: 84px; }
+.sign-board { position: relative; padding: 28px 24px 32px; border-radius: 20px; background: var(--marigold); text-align: center; }
+.sign-board.shut { background: var(--plum); color: #fff; }
+@keyframes settle { 0% { transform: rotate(-7deg); } 30% { transform: rotate(4.5deg); } 55% { transform: rotate(-2.5deg); } 78% { transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build && node scripts/prerender.mjs",
     "agents": "node ../agentic-web/skills/agentify-website/scripts/build_network.mjs public/go_once.hocon --manifest public/agent-manifest.json",
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build:clinic": "tsc --noEmit -p . && vite build -c clinic/vite.config.ts",
+    "agents:clinic": "node ../agentic-web/skills/agentify-website/scripts/build_network.mjs clinic/public/marigold_clinic.hocon --manifest clinic/public/agent-manifest.json --runtime public/runtime"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
     "@fontsource-variable/gabarito": "^6.0.1",
     "@fontsource-variable/public-sans": "^6.0.2",
     "@radix-ui/react-checkbox": "^1.4.8",

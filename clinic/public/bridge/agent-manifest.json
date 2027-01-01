@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "marigold_clinic"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

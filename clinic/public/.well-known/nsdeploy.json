@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "marigold_clinic",
+      "front_man": "front_desk",
+      "aliases": [
+        "marigold_clinic",
+        "front_desk"
+      ],
+      "url": "marigold_clinic"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
