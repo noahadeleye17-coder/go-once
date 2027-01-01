@@ -1,0 +1,83 @@
+{
+  "brand": "Go Once",
+  "networks": [
+    {
+      "name": "go_once",
+      "front_man": "trip_guide",
+      "hocon": "./go_once.network.json",
+      "description": "Find out what an office will ask for before you leave the house: what to bring, what it costs, and where public pages disagree.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "I'm seeing a new doctor tomorrow. What should I bring?",
+        "I have a Schengen visa appointment next week. What do they ask for?",
+        "I have my passport and my photo. What's left?",
+        "How much is a driver's licence renewal in Nigeria, and how sure are you?",
+        "Can you book the appointment and pay for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "go_once",
+    "front_man": "trip_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b6b62"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "go_once",
+        "front_man": "trip_guide",
+        "aliases": [
+          "go_once",
+          "trip_guide"
+        ],
+        "url": "go_once"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "find_visit",
+      "get_trip",
+      "open_visit",
+      "set_ready",
+      "get_requirements",
+      "find_place",
+      "read_public_page",
+      "keep_finding"
+    ]
+  }
+}

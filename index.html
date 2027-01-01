@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Go Once: know what they'll ask for before you go</title>
+    <meta name="description" content="See what a clinic, office or embassy will ask for before you leave the house: what to bring, what it costs, and where public pages disagree." />
+    <meta name="theme-color" content="#ffcf3a" />
+    <link rel="icon" href="./img/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask about your visit</h2>
+      <p>Say where you're going and what you already have. It opens the list, ticks things off and tells you what's left.</p>
+      <p class="assistant-note">What you type here and the list above go to the AI provider you choose in the settings.</p>
+      <p id="assistant-status" role="status">Connecting the assistant. The lists above work without it.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+    <footer class="site-footer">
+      <p>Go Once is not a government or health service, and this is not medical advice. Offices change their rules, so open the source before you pay anyone.</p>
+      <p>Page text comes through Jina Reader. Places come from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</p>
+    </footer>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

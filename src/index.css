@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/gabarito";
+
+/* A sunny street in the morning: yellow sky, teal town hall, coral clinic, navy ink. */
+:root {
+  --background: #ffffff; --foreground: #14203a;
+  --card: #ffffff; --card-foreground: #14203a;
+  --primary: #0b6b62; --primary-foreground: #ffffff;
+  --secondary: #e4e8ee; --secondary-foreground: #14203a;
+  --muted: #e9ecf1; --muted-foreground: #55607a;
+  --accent: #e4e8ee; --accent-foreground: #14203a;
+  --destructive: #b3261e; --border: #dde1e9; --input: #7c88a3; --ring: #14203a;
+  --paper: #f4f5f7; --sun: #ffcf3a; --ink: #14203a; --official: #0b6b62;
+}
+@theme inline {
+  --font-display: "Gabarito Variable", system-ui, sans-serif;
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-sun: var(--sun);
+  --color-ink: var(--ink);
+  --color-official: var(--official);
+}
+@layer base {
+  body { background: var(--paper); color: var(--foreground); font-family: var(--font-sans); line-height: 1.5; }
+  a { text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+}
+.wrap, .assistant, .site-footer { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 20px; }
+
+.street { display: block; width: 100%; min-width: 900px; margin-inline: auto; font-family: var(--font-display); }
+.building { cursor: pointer; transform-box: fill-box; transform-origin: bottom; animation: rise 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; transition: transform 0.2s; }
+.building:hover { transform: translateY(-6px); }
+.building:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+@keyframes rise { from { transform: scaleY(0); } }
+.sample { background: #fff; border-radius: 28px; padding: 24px; margin-bottom: 28px; box-shadow: 0 24px 50px -18px rgb(20 32 58 / 0.35); }
+.walk { display: flex; align-items: flex-end; margin-top: 20px; }
+
+.assistant { margin-top: 80px; }
+.assistant h2 { font-family: var(--font-display); font-size: clamp(2.25rem, 4vw, 3rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.assistant p { margin-top: 10px; max-width: 64ch; }
+.assistant .assistant-note { font-size: 0.875rem; color: var(--muted-foreground); }
+#assistant-status { font-weight: 700; }
+.assistant-panels { display: grid; gap: 16px; margin-top: 16px; }
+.site-footer { margin-top: 56px; padding-block: 24px 40px; font-size: 0.875rem; color: var(--muted-foreground); }
+.site-footer p + p { margin-top: 6px; }
+.site-footer a { color: var(--primary); text-decoration: underline; }
+
+#agent-app {
+  --ns-font: "Public Sans Variable", system-ui, sans-serif;
+  --ns-bg: #ffffff; --ns-fg: #14203a; --ns-primary: #0b6b62; --ns-accent: #0b6b62;
+  --ns-border: #cfd5df; --ns-panelbg: #ffffff; --ns-msgbg: #eef1f5; --ns-muted: #55607a;
+}
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+body > dialog { margin: auto; }
+
+@media print {
+  .assistant, .site-footer, .no-print { display: none !important; }
+  body { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

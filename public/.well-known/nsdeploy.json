@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "go_once",
+      "front_man": "trip_guide",
+      "aliases": [
+        "go_once",
+        "trip_guide"
+      ],
+      "url": "go_once"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

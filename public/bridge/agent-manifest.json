@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "go_once"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
