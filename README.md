@@ -73,3 +73,7 @@ npm run agents
 - Interface: [ObsidianUI](https://www.obsidianui.dev) (MIT)
 - Agent runtime: Open Agentic Web, see `public/runtime/LICENSE.txt`
 - Page text: [Jina Reader](https://jina.ai/reader). Places: © OpenStreetMap contributors
+
+## Licence
+
+MIT, see `LICENSE`. The agent runtime in `public/runtime/` keeps its own licence, Apache 2.0.
