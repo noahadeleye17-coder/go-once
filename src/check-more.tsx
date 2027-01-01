@@ -118,7 +118,10 @@ export function CheckMore({ trip, view }: { trip: TripApi; view: TripView }) {
               <ul className="divide-y divide-border">
                 {result.findings.map((finding) => (
                   <li key={finding.quote} className="flex items-start justify-between gap-3 py-2.5">
-                    <p className="min-w-0 break-words">{finding.quote}</p>
+                    <div className="min-w-0 break-words">
+                      {finding.under && <p className="text-sm text-muted-foreground">Under "{finding.under}"</p>}
+                      <p>{finding.quote}</p>
+                    </div>
                     {view.open && (view.findings.some((entry) => entry.quote === finding.quote)
                       ? <span className="shrink-0 py-2 text-sm font-semibold text-official">On your list</span>
                       : <Button variant="outline" className="h-11 shrink-0" onClick={() => trip.keep(result.url, finding.quote)}><Plus /> Keep</Button>)}

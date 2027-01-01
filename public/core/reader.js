@@ -5,8 +5,9 @@ const READER = "https://r.jina.ai/";
 const MAP = "https://nominatim.openstreetmap.org/search";
 
 const KINDS = [
+  ["time", /\b\d+\s*(?:-|–|to)\s*\d+\s*(?:working |business )?(?:days|weeks|months)\b/i],
   ["pay", /(?:[₦$£€₹]|\b(?:NGN|USD|GHS|KES|naira|fees?|cost|costs|payment|pay|free of charge|money order)\b)/i],
-  ["hours", /\b(?:opening hours|open from|opens?|closes?|closed|mondays?|weekdays?|saturdays?|\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.))\b/i],
+  ["hours", /\b(?:opening hours|open from|opens at|closes at|closed on|mondays?|weekdays?|saturdays?|\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.))\b/i],
   ["bring", /\b(?:bring|original|originals|photocop(?:y|ies)|documents? required|required documents?|you (?:will|must) need|must (?:present|provide|have)|proof of|passport photo(?:graph)?s?|certificate|receipt|slip)\b/i],
   ["before", /\b(?:appointment|book(?:ing)? (?:a|an|your|online)|apply online|fill (?:in|out)?|print|download|register online|pre-enrol)/i],
   ["warning", /\b(?:network (?:is )?(?:down|failure|issue)|no network|strike|not (?:be )?(?:attended|accepted|working)|come back|queue|suspended|public holiday)\b/i],
@@ -33,25 +34,37 @@ export function sentences(text) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[*_`#>|]+/g, " ")
-    .split(/\n+|(?<=[.!?])\s+(?=[A-Z₦$])/)
+    .split(/\n+|(?<=[.!?])\s+(?=[A-Z₦$])|(?<=[A-Za-z]{2}[.!?])(?=[A-Z][a-z])/)
     .map((line) => line.replace(/\s+/g, " ").replace(/^[-•\d.)\s]+(?=[A-Za-z])/, "").trim())
     .filter((line) => line.length >= 15 && line.length <= 260);
 }
 
+/** Split a page into its sections, so each sentence can say which heading it was under. */
+function sections(text) {
+  const list = [{ under: "", body: [] }];
+  for (const line of text.split("\n")) {
+    const heading = line.match(/^#{1,6}\s+(.*)/)?.[1].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim();
+    if (heading) list.push({ under: heading.slice(0, 90), body: [] });
+    else list.at(-1).body.push(line);
+  }
+  return list.map(({ under, body }) => ({ under, lines: sentences(body.join("\n")) }));
+}
+
 /** Pick the lines that matter for a visit. At most `limit`, a few of each kind. */
-export function pickFindings(text, limit = 12) {
+export function pickFindings(text, limit = 16) {
   const seen = new Set();
   const counts = {};
   const found = [];
-  for (const line of sentences(text)) {
-    const key = line.toLowerCase();
-    if (seen.has(key)) continue;
-    const kind = KINDS.find(([, pattern]) => pattern.test(line))?.[0];
-    if (!kind || (counts[kind] ?? 0) >= 4) continue;
-    seen.add(key);
-    counts[kind] = (counts[kind] ?? 0) + 1;
-    found.push({ kind, quote: line });
-    if (found.length >= limit) break;
+  for (const { under, lines } of sections(text)) {
+    for (const line of lines) {
+      const key = line.toLowerCase();
+      const kind = KINDS.find(([, pattern]) => pattern.test(line))?.[0];
+      if (!kind || seen.has(key) || (counts[kind] ?? 0) >= 5) continue;
+      seen.add(key);
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      found.push({ kind, quote: line, under });
+      if (found.length >= limit) return found;
+    }
   }
   return found;
 }

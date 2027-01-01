@@ -98,3 +98,11 @@ test("the WhatsApp message carries the warning and the list", () => {
   assert.match(message, /Your old licence/);
   assert.match(message, /Pages disagree on: The fee/);
 });
+
+test("each sentence says which heading it was under", () => {
+  const page = "### Adults\nThis alone is not your NIN.The applicant will come back within 7-14 working days.\n### Minors\nThe applicant will come back within 1-5 working days.";
+  assert.deepEqual(pickFindings(page).map(({ under, quote }) => [under, quote]), [
+    ["Adults", "The applicant will come back within 7-14 working days."],
+    ["Minors", "The applicant will come back within 1-5 working days."],
+  ]);
+});

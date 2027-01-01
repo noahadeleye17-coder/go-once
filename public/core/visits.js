@@ -226,6 +226,7 @@ export const VISITS = [
       { id: "guardian", for: ["child"], kind: "bring", optional: true, label: "Proof that you are the guardian", detail: "Only if you use a guardian's NIN instead of a parent's.", source: "nimc" },
       { id: "child-present", for: ["child"], kind: "bring", label: "The child, with a parent or guardian", source: "nimc" },
       { id: "free", kind: "pay", label: "Enrolment is free", source: "nimc" },
+      { id: "wait", for: ["child"], kind: "know", label: "Come back for the NIN in 1 to 5 working days", detail: "It depends on the network.", source: "nimc" },
       { id: "twice", kind: "know", label: "Don't enrol again if you already have a NIN", source: "nimc" },
       { id: "hours", for: ["child"], kind: "know", label: "Open Monday to Friday, 8am to 4pm", detail: "NIMC gives these hours with the steps for children.", source: "nimc" },
     ],
