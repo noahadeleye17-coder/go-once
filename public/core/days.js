@@ -88,7 +88,7 @@ export function checkDay(words, { country, hours, today }) {
   const holiday = HOLIDAYS[country]?.[date] ?? null;
   const day = { ok: true, date, weekday, holiday, holidaysKnown: Boolean(HOLIDAYS[country]) && date <= LAST_DAY };
   if (spans && !spans.length) return { ...day, verdict: "closed", words: `Closed on ${weekday}s.` };
-  if (holiday) return { ...day, verdict: "holiday", words: `It's ${holiday}, a public holiday. Many offices close, so call first.` };
+  if (holiday) return { ...day, verdict: "holiday", source: "The public holiday calendar date.nager.at, not the office.", words: `It's ${holiday}, a public holiday. Many offices close, so call first.` };
   if (spans) return { ...day, verdict: "open", words: `Usually open ${say(spans)} on ${weekday}s.` };
   if (["Saturday", "Sunday"].includes(weekday)) return { ...day, verdict: "weekend", words: `It's a ${weekday}. Many offices close at the weekend, so call first.` };
   return { ...day, verdict: "unknown", words: `It's a normal ${weekday}${HOLIDAYS[country] ? ", not a public holiday we know of" : ""}. We don't have this office's hours, so call first.` };
