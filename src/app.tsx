@@ -114,7 +114,7 @@ function Home({ trip }: { trip: TripApi }) {
           </div>
           <Sample trip={trip} />
         </div>
-        <div className="overflow-x-auto"><Street onPick={pick} /></div>
+        <div className="street-scroll"><Street onPick={pick} /></div>
       </header>
 
       <section ref={list} className="wrap scroll-mt-4 pt-14" aria-labelledby="where">

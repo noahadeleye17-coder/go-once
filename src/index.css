@@ -55,7 +55,11 @@
 html[data-state="failed"] #assistant { display: none; }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2314203a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 18px center; }
 
-.street { display: block; width: 100%; min-width: 1180px; margin-inline: auto; font-family: var(--font-display); }
+.street { display: block; width: 100%; margin-inline: auto; font-family: var(--font-display); }
+/* On a small screen the street is wider than the page, so it slides. The cut-off building shows that. */
+.street-scroll { overflow-x: auto; scrollbar-width: none; }
+.street-scroll::-webkit-scrollbar { display: none; }
+@media (max-width: 1000px) { .street { min-width: 1180px; } }
 .building { cursor: pointer; transform-box: fill-box; transform-origin: bottom; animation: rise 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; transition: transform 0.2s; }
 .building:hover { transform: translateY(-6px); }
 .building:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
