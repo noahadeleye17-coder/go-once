@@ -40,7 +40,7 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
           )}
           {view.disagreements.map((entry) => (
             <section key={entry.topic} className="mt-7 rounded-3xl bg-[#ffd9d2] p-6">
-              <h2 className="font-display text-2xl font-bold">Public pages disagree: {entry.topic.toLowerCase()}</h2>
+              <h2 className="font-display text-2xl font-bold">Public pages disagree: {entry.topic[0].toLowerCase() + entry.topic.slice(1)}</h2>
               <ul className="mt-3 divide-y divide-ink/15">
                 {entry.claims.map((claim) => (
                   <li key={claim.value} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
@@ -69,6 +69,7 @@ export function TripList({ trip, view }: { trip: TripApi; view: OpenTrip }) {
                 {view.findings.map((entry, index) => (
                   <li key={`${entry.url}${entry.quote}`} className="flex items-start justify-between gap-3 py-4">
                     <div className="min-w-0">
+                      {entry.under && <p className="text-sm text-muted-foreground">Under "{entry.under}"</p>}
                       <p className="break-words">{entry.quote}</p>
                       <p className="text-sm text-muted-foreground">
                         {entry.type === "page" ? <a className="underline" href={entry.url} target="_blank" rel="noreferrer">{entry.from}</a> : `Somebody's post (${entry.from}). Not official.`}

@@ -166,7 +166,7 @@ await check("nothing is looked up before permission; then place, page and keep w
   await on.click("Read its website"); await wait(300);
   assert.match(await on.text(), /Under "Renewal"/);
   await on.click("Keep");
-  assert.match(await on.text(), /What you found/);
+  assert.match(await on.text(), /What you found\s+Under "Renewal"/);
 });
 
 await check("a pasted post is picked apart and marked as not official", async (on) => {

@@ -104,7 +104,7 @@ export class Trip extends EventTarget {
     if (!this.state.lookups) return { ok: false, reason: NEEDS_OK };
     const page = await readPage(url, { fetcher: this.fetcher });
     if (!page.ok) return page;
-    this.texts.set(page.url, { text: page.text, from: page.host, type: "page", readAt: page.readAt });
+    this.texts.set(page.url, { text: page.text, from: page.host, type: "page", readAt: page.readAt, findings: page.findings });
     const { text, ...rest } = page;
     return { ...rest, note: page.findings.length ? "Exact sentences from the page." : "The page opened, but we found nothing about documents, fees or hours." };
   }
@@ -132,7 +132,9 @@ export class Trip extends EventTarget {
     if (!source) return { ok: false, reason: "Read that page first." };
     if (!quoteIsIn(quote, source.text)) return { ok: false, reason: "Those words are not on that page, so they were not added." };
     if (this.progress.findings.some((entry) => entry.quote === quote && entry.url === url)) return { ok: true, trip: this.read() };
-    const entry = { quote, url, from: source.from, type: source.type, readAt: source.readAt };
+    // The heading matters: one page can hold different rules for adults and children.
+    const under = source.findings?.find((found) => found.quote.includes(quote) || quote.includes(found.quote))?.under;
+    const entry = { quote, url, from: source.from, type: source.type, readAt: source.readAt, ...(under ? { under } : {}) };
     this.save({ findings: [...this.progress.findings, entry].slice(-20) });
     return { ok: true, trip: this.read() };
   }
